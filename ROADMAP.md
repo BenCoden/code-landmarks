@@ -88,7 +88,9 @@ See at a glance what is gone.
 
 ### 1.0: Full release
 
-Move from pre-release to a full release. The planned tasks are done. What is left is a final check.
+Move from pre-release to a full release, after this task and a final check.
+
+- Color files and folders in the Explorer ([#59](https://github.com/BenCoden/code-notes-map/issues/59))
 
 ### Later
 
@@ -101,4 +103,3 @@ Ideas without a planned version.
 - Show XML comments on the map ([#28](https://github.com/BenCoden/code-notes-map/issues/28))
 - Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
 - Style comments, and show their headings on the map ([#58](https://github.com/BenCoden/code-notes-map/issues/58))
-- Color files and folders in the Explorer ([#59](https://github.com/BenCoden/code-notes-map/issues/59))
