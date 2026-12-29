@@ -42,7 +42,8 @@ describe("file colors", function () {
   after(async function () {
     await colors.writeAll({});
     for (const name of ["colored", "moved"]) {
-      fs.rmSync(path.join(root.fsPath, name), { recursive: true, force: true });
+      // On Windows, VS Code's file watcher can still hold the renamed folder for a moment.
+      fs.rmSync(path.join(root.fsPath, name), { recursive: true, force: true, maxRetries: 20 });
     }
   });
 
