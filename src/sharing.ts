@@ -141,7 +141,8 @@ async function findRoots(): Promise<vscode.Uri[]> {
   const roots = new Map<string, vscode.Uri>();
   for (const { uri } of vscode.workspace.workspaceFolders ?? []) {
     const root = await findRepository(uri) ?? uri;
-    roots.set(root.toString(), root);
+    // On Windows, the drive letter can be upper case here, but it is lower case in saved URIs.
+    roots.set(root.toString(), vscode.Uri.parse(root.toString()));
   }
   if (roots.size === 0) {
     void vscode.window.showInformationMessage("Open the folder of your project first.");
