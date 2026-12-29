@@ -67,6 +67,7 @@ Move from pre-release to a full release.
 - Stay fast on very large files ([#16](https://github.com/BenCoden/code-notes-map/issues/16))
 - Work with light, dark, and high contrast themes ([#17](https://github.com/BenCoden/code-notes-map/issues/17))
 - Add screenshots to the README ([#18](https://github.com/BenCoden/code-notes-map/issues/18))
+- Keep colors and notes on the right item when names repeat ([#48](https://github.com/BenCoden/code-notes-map/issues/48))
 
 ### Later
 
