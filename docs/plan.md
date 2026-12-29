@@ -86,7 +86,7 @@ No account, no network calls, and no telemetry.
 
 - License keys, accounts, or paid features.
 - Cloud sync.
-- Comment styling, spell checking, snippets, and clipboard history. VS Code or other extensions already cover these.
+- Spell checking, snippets, and clipboard history. These fit better in extensions of their own.
 
 ## Decisions to Confirm
 
