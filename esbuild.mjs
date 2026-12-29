@@ -1,10 +1,12 @@
-// Build script: one bundle for the extension host.
+// Build script: one bundle for the extension host and optional unit-test bundles.
 import * as esbuild from "esbuild";
+import { globSync } from "glob";
 import { rmSync } from "node:fs";
 
 const args = new Set(process.argv.slice(2));
 const production = args.has("--production");
 const watch = args.has("--watch");
+const tests = args.has("--tests");
 
 const shared = {
   bundle: true,
@@ -24,6 +26,19 @@ const builds = [
     external: ["vscode"]
   }
 ];
+
+if (tests) {
+  builds.push({
+    ...shared,
+    entryPoints: globSync("test/unit/**/*.test.ts"),
+    outdir: "out/test/unit",
+    outbase: "test/unit",
+    platform: "node",
+    format: "cjs",
+    target: "node20",
+    external: ["vscode", "mocha"]
+  });
+}
 
 async function run() {
   if (production) {

@@ -1,6 +1,6 @@
 # Plan
 
-Status: design for review. No feature code has been written yet.
+Status: in development. The map is built first, then colors and highlights, then notes.
 
 ## Goal
 
@@ -33,6 +33,7 @@ Both sections can be resized or collapsed. The panel can be dragged to the right
 - The row for the member under the cursor is selected as you move. This can be turned off.
 - Sort by position in the file, name, or kind.
 - Filter by typing part of a name.
+- The map shows what the language extension reports. For C#, that leaves out functions in a file with top-level statements.
 
 ### Sticky Notes
 
@@ -90,7 +91,7 @@ No account, no network calls, and no telemetry.
 |---|---|
 | Where are notes stored? | On your machine only. Sharing them through a file in the repository comes later. |
 | Which notes show first? | Notes for the current member, then the file, then the project. |
-| What is in the first release? | The map, colored members, saved highlights, and sticky notes together. |
+| When is each part released? | Each part is published as a pre-release when it is done: the map, then colors and highlights, then notes. |
 
 ## Releases
 
