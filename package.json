@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -180,6 +180,18 @@
         "title": "Compare with Last Commit",
         "category": "Code Notes",
         "icon": "$(git-commit)"
+      },
+      {
+        "command": "codeNotesMap.showChangesAsFolders",
+        "title": "Show Changes in Folders",
+        "category": "Code Notes",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "codeNotesMap.showChangesAsList",
+        "title": "Show Changes as a List",
+        "category": "Code Notes",
+        "icon": "$(list-flat)"
       }
     ],
     "menus": {
@@ -232,6 +244,16 @@
         {
           "command": "codeNotesMap.refreshChanges",
           "when": "view == codeNotesMap.changes",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeNotesMap.showChangesAsFolders",
+          "when": "view == codeNotesMap.changes && config.codeNotesMap.changesLayout != folders",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeNotesMap.showChangesAsList",
+          "when": "view == codeNotesMap.changes && config.codeNotesMap.changesLayout == folders",
           "group": "navigation@2"
         }
       ],
@@ -356,6 +378,19 @@
           "default": "",
           "scope": "resource",
           "description": "The branch to compare with, such as origin/develop. Leave empty to find it automatically."
+        },
+        "codeNotesMap.changesLayout": {
+          "type": "string",
+          "enum": [
+            "list",
+            "folders"
+          ],
+          "enumDescriptions": [
+            "One list, with the folder next to each file",
+            "Files inside their folders"
+          ],
+          "default": "list",
+          "description": "How the Changes section shows files."
         }
       }
     },

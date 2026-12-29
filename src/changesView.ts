@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { ChangedFile, changedFiles, describeChange, nameOf, ReportedChange, UNTRACKED } from "./changeModel";
+import { ChangedFile, ChangedFolder, changedFiles, describeChange, groupByFolder, nameOf, ReportedChange, UNTRACKED, whatChanged } from "./changeModel";
 import { GitApi, GitChange, GitExtension, GitRepository } from "./gitApi";
 
 const UPDATE_DELAY = 300;
@@ -27,7 +27,8 @@ interface FileRow {
   parent: RepositoryRow;
 }
 
-type Row = RepositoryRow | FileRow;
+type FolderRow = ChangedFolder<FileRow>;
+type Row = RepositoryRow | FolderRow | FileRow;
 
 /** The Changes section: files changed in Git that still exist. */
 export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDocumentContentProvider, vscode.Disposable {
@@ -70,13 +71,23 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
 
   getChildren(row?: Row): Row[] {
     if (!row) {
-      return this.rows.length === 1 ? this.rows[0].files : this.rows;
+      return this.rows.length === 1 ? this.getChildren(this.rows[0]) : this.rows;
     }
-    return "files" in row ? row.files : [];
+    if ("repository" in row) {
+      return showsFolders() ? contentsOf(groupByFolder(row.files, row.repository.rootUri.path)) : row.files;
+    }
+    return "folders" in row ? contentsOf(row) : [];
   }
 
   getTreeItem(row: Row): vscode.TreeItem {
-    if ("files" in row) {
+    if ("folders" in row) {
+      const item = new vscode.TreeItem(row.name, vscode.TreeItemCollapsibleState.Expanded);
+      item.resourceUri = vscode.Uri.file(row.path);
+      item.id = "folder:" + row.path;
+      item.iconPath = vscode.ThemeIcon.Folder;
+      return item;
+    }
+    if ("repository" in row) {
       const item = new vscode.TreeItem(nameOf(row.repository.rootUri.path), vscode.TreeItemCollapsibleState.Expanded);
       item.id = row.repository.rootUri.toString();
       item.description = "compared with " + row.base.label;
@@ -85,7 +96,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     }
     const item = new vscode.TreeItem(nameOf(row.file.path), vscode.TreeItemCollapsibleState.None);
     item.id = row.uri.toString();
-    item.description = describeChange(row.file, row.parent.repository.rootUri.path);
+    item.description = showsFolders() ? whatChanged(row.file) : describeChange(row.file, row.parent.repository.rootUri.path);
     item.tooltip = row.uri.fsPath + "\n" + item.description;
     // Gives the row the icon of its file type, and the same colors as in the Explorer.
     item.resourceUri = row.uri;
@@ -201,6 +212,9 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     if (event.affectsConfiguration("codeNotesMap.compareWith") || event.affectsConfiguration("codeNotesMap.mainBranch")) {
       this.schedule();
     }
+    if (event.affectsConfiguration("codeNotesMap.changesLayout")) {
+      this.changed.fire();
+    }
   }
 
   /** For integration tests. */
@@ -216,6 +230,14 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   find(name: string): FileRow | undefined {
     return this.rows.flatMap(filesOf).find(function matches(row) { return nameOf(row.file.path) === name; });
   }
+}
+
+function showsFolders(): boolean {
+  return vscode.workspace.getConfiguration("codeNotesMap").get<string>("changesLayout", "list") === "folders";
+}
+
+function contentsOf(folder: FolderRow): Row[] {
+  return [...folder.folders, ...folder.files];
 }
 
 function hasFiles(row: RepositoryRow): boolean {

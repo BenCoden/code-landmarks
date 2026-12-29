@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { ChangesView } from "./changesView";
-import { MapNode, SortOrder } from "./mapModel";
+import { MapNode } from "./mapModel";
 import { findEditor, MapView, rowDecorations } from "./mapView";
 import { Marks } from "./marks";
 import { MarkStore } from "./markStore";
@@ -54,6 +54,8 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.refreshChanges", changes.refresh, changes),
     vscode.commands.registerCommand("codeNotesMap.compareWithLastCommit", compareWithLastCommit),
     vscode.commands.registerCommand("codeNotesMap.compareWithMainBranch", compareWithMainBranch),
+    vscode.commands.registerCommand("codeNotesMap.showChangesAsList", showChangesAsList),
+    vscode.commands.registerCommand("codeNotesMap.showChangesAsFolders", showChangesAsFolders),
     vscode.commands.registerCommand("codeNotesMap.goTo", map.goTo, map),
     vscode.commands.registerCommand("codeNotesMap.refresh", map.refresh, map),
     vscode.commands.registerCommand("codeNotesMap.filter", showFilter),
@@ -152,17 +154,16 @@ function clearFilter(): void {
   map.setFilter("");
 }
 
-function sortByPosition(): Thenable<void> { return setSort("position"); }
-function sortByName(): Thenable<void> { return setSort("name"); }
-function sortByKind(): Thenable<void> { return setSort("kind"); }
+function sortByPosition(): Thenable<void> { return setOption("sortBy", "position"); }
+function sortByName(): Thenable<void> { return setOption("sortBy", "name"); }
+function sortByKind(): Thenable<void> { return setOption("sortBy", "kind"); }
 
-function setSort(order: SortOrder): Thenable<void> {
-  return vscode.workspace.getConfiguration("codeNotesMap").update("sortBy", order, vscode.ConfigurationTarget.Global);
-}
+function compareWithLastCommit(): Thenable<void> { return setOption("compareWith", "lastCommit"); }
+function compareWithMainBranch(): Thenable<void> { return setOption("compareWith", "mainBranch"); }
 
-function compareWithLastCommit(): Thenable<void> { return setCompareWith("lastCommit"); }
-function compareWithMainBranch(): Thenable<void> { return setCompareWith("mainBranch"); }
+function showChangesAsList(): Thenable<void> { return setOption("changesLayout", "list"); }
+function showChangesAsFolders(): Thenable<void> { return setOption("changesLayout", "folders"); }
 
-function setCompareWith(value: string): Thenable<void> {
-  return vscode.workspace.getConfiguration("codeNotesMap").update("compareWith", value, vscode.ConfigurationTarget.Global);
+function setOption(name: string, value: string): Thenable<void> {
+  return vscode.workspace.getConfiguration("codeNotesMap").update(name, value, vscode.ConfigurationTarget.Global);
 }

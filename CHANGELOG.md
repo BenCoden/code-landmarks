@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0
+- The Changes section can show files in their folders. A button at the top switches between folders and a list.
+
 ## 0.4.0
 - Added a Changes section that lists the files changed in Git that still exist. Click a file to open it, or use the button on its row to see the diff.
 - Switch between changes since the last commit and everything on your branch compared with the main branch.
