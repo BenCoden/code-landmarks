@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0
+- Review a file part by part. Open a file in the Changes section to see its changed lines, each with a checkbox. Click them to go to the code.
+- Select changed lines in the editor or in a diff, right-click, and choose **Mark Lines as Reviewed** or **Mark Lines as Not Reviewed**. Reviewed lines have a check in the margin.
+- When a reviewed file changes again, only the changed lines lose their mark. The file shows how far along it is, such as "2 of 5".
+- Files you already marked as reviewed keep their mark.
+
 ## 0.9.0
 - The map shows the attributes of XML elements next to their names, with `name`, `id`, and `key` first. Hover over a row to see all of them. The filter finds attribute names and values too.
 - Fixed colors and notes moving to another member with the same name, such as an XML element, when one was added or removed above it in an open file.

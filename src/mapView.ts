@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { summarize, textOf } from "./attributes";
 import { ColorName, isColorName, themeColor } from "./colors";
-import { cursorPosition } from "./documents";
+import { cursorPosition, findEditor } from "./documents";
 import { buildMap, CONTAINER_KINDS, findNodeAt, MapNode, REGION, SortOrder } from "./mapModel";
 import { Marks } from "./marks";
 import { Notes } from "./notes";
@@ -232,19 +232,6 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
   find(name: string): MapNode | undefined {
     return findByName(this.nodes, name);
   }
-}
-
-export function findEditor(document: vscode.TextDocument): vscode.TextEditor | undefined {
-  const active = vscode.window.activeTextEditor;
-  if (active?.document === document) {
-    return active;
-  }
-  for (const editor of vscode.window.visibleTextEditors) {
-    if (editor.document === document) {
-      return editor;
-    }
-  }
-  return undefined;
 }
 
 function setting<T>(name: string, fallback: T): T {

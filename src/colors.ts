@@ -67,6 +67,14 @@ export function noteDecoration(color: ColorName): vscode.TextEditorDecorationTyp
   });
 }
 
+/** Marks a reviewed line in the editor margin. */
+export function reviewedDecoration(): vscode.TextEditorDecorationType {
+  return vscode.window.createTextEditorDecorationType({
+    gutterIconPath: svgUri('<path d="M3.5 8.5l3 3 6-7" fill="none" stroke="#3fa35b" stroke-width="2"/>'),
+    gutterIconSize: "80%"
+  });
+}
+
 function svgUri(shapes: string): vscode.Uri {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">${shapes}</svg>`;
   return vscode.Uri.parse("data:image/svg+xml;utf8," + encodeURIComponent(svg));

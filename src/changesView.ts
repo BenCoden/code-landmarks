@@ -1,11 +1,16 @@
 import * as vscode from "vscode";
 import { ChangedFile, ChangedFolder, changedFiles, describeChange, folderBelow, folderOf, groupByFolder, groupByName, nameOf, ReportedChange, SameName, UNTRACKED, whatChanged } from "./changeModel";
+import { findEditor } from "./documents";
+import { FileDiffs, ShownDiff } from "./fileDiffs";
 import { BaseVersions, contentOf, NO_FILE } from "./fingerprint";
 import { GitApi, GitChange, GitExtension, GitRepository } from "./gitApi";
-import { addReview, hide, isHidden, isReviewed, progress, removeReview, unhide } from "./reviewModel";
+import { Block } from "./lineMarks";
+import { addReview, hide, isHidden, isReviewed, linesFor, progress, removeReview, Review, saveLines, unhide } from "./reviewModel";
 import { ReviewStore } from "./reviewStore";
 
 const UPDATE_DELAY = 300;
+/** How many files are read at the same time. */
+const BATCH = 8;
 const EMPTY_SCHEME = "code-notes-map-empty";
 const USUAL_MAIN_BRANCHES = ["origin/main", "origin/master", "main", "master"];
 
@@ -31,11 +36,29 @@ interface FileRow {
   uri: vscode.Uri;
   parent: RepositoryRow;
   reviewed: boolean;
+  /** Undefined until it is needed, and null when the file can't be compared by line. */
+  diff?: ShownDiff | null;
+}
+
+/** Changed lines that touch. */
+interface BlockRow {
+  block: Block;
+  diff: ShownDiff;
+  parent: FileRow;
+  reviewed: boolean;
+  /** How many of its added lines are reviewed. */
+  reviewedLines: number;
+}
+
+/** A changed file in an editor. In a diff, the old version is on the left. */
+interface Side {
+  row: FileRow;
+  isOld: boolean;
 }
 
 type FolderRow = ChangedFolder<FileRow>;
 type NameRow = SameName<FileRow>;
-type Row = RepositoryRow | FolderRow | NameRow | FileRow;
+type Row = RepositoryRow | FolderRow | NameRow | FileRow | BlockRow;
 
 /** The Changes section: files changed in Git, to go through and mark as reviewed. */
 export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDocumentContentProvider, vscode.Disposable {
@@ -52,6 +75,9 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   private missingBase = false;
   private onlyUnreviewed = false;
   private readonly bases = new BaseVersions();
+  private readonly diffs = new FileDiffs();
+  /** Keeps the marks in open editors right while this section is closed. */
+  hasMarkedEditors = false;
 
   constructor(private readonly reviews: ReviewStore) {
     this.view = vscode.window.createTreeView("codeNotesMap.changes", {
@@ -86,9 +112,13 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     return "";
   }
 
-  getChildren(row?: Row): Row[] {
+  getChildren(row?: Row): Row[] | Promise<Row[]> {
+    return row && "file" in row ? this.blocksOf(row) : this.rowsIn(row);
+  }
+
+  private rowsIn(row: Row | undefined): Row[] {
     if (!row) {
-      return this.rows.length === 1 ? this.getChildren(this.rows[0]) : this.rows;
+      return this.rows.length === 1 ? this.rowsIn(this.rows[0]) : this.rows;
     }
     if ("repository" in row) {
       const files = this.onlyUnreviewed ? row.files.filter(isUnreviewed) : row.files;
@@ -100,7 +130,42 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     return "files" in row ? row.files : [];
   }
 
+  private async blocksOf(row: FileRow): Promise<BlockRow[]> {
+    const diff = await this.diffOf(row);
+    if (!diff) {
+      return [];
+    }
+    const lines = linesFor(this.reviewOf(row), diff);
+    const rows: BlockRow[] = [];
+    for (const block of diff.blocks) {
+      const reviewed = lines.isReviewed(block, diff);
+      if (!reviewed || !this.onlyUnreviewed) {
+        rows.push({ block: block, diff: diff, parent: row, reviewed: reviewed, reviewedLines: lines.addedIn(block) });
+      }
+    }
+    return rows;
+  }
+
+  private async diffOf(row: FileRow): Promise<ShownDiff | undefined> {
+    if (row.diff === undefined) {
+      const { repository, base } = row.parent;
+      const version = row.file.kind === "Deleted" ? undefined : await this.baseOf(row);
+      const original = row.uri.with({ path: row.file.originalPath });
+      row.diff = version
+        ? await this.diffs.of({ uri: row.uri, repository: repository, commit: base.commit, original: original, base: version }) ?? null
+        : null;
+    }
+    return row.diff ?? undefined;
+  }
+
+  private reviewOf(row: FileRow): Review | undefined {
+    return this.reviews.of(row.parent.repository.rootUri).reviewed[pathIn(row)];
+  }
+
   getTreeItem(row: Row): vscode.TreeItem {
+    if ("block" in row) {
+      return blockItem(row);
+    }
     if ("folders" in row) {
       const item = new vscode.TreeItem(row.name, vscode.TreeItemCollapsibleState.Expanded);
       item.resourceUri = vscode.Uri.file(row.path);
@@ -128,9 +193,13 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       item.checkboxState = checkbox(row.files);
       return item;
     }
-    const item = new vscode.TreeItem(nameOf(row.file.path), vscode.TreeItemCollapsibleState.None);
+    const item = new vscode.TreeItem(nameOf(row.file.path), row.file.kind === "Deleted" || row.diff === null
+      ? vscode.TreeItemCollapsibleState.None
+      : vscode.TreeItemCollapsibleState.Collapsed);
     item.id = row.uri.toString();
-    item.description = showsFolders() ? whatChanged(row.file) : describeChange(row.file, row.parent.repository.rootUri.path);
+    const change = showsFolders() ? whatChanged(row.file) : describeChange(row.file, row.parent.repository.rootUri.path);
+    const part = this.partReviewed(row);
+    item.description = part ? part + " \u00B7 " + change : change;
     item.tooltip = row.uri.fsPath + "\n" + item.description;
     // Gives the row the icon of its file type, and the same colors as in the Explorer.
     item.resourceUri = row.uri;
@@ -153,25 +222,42 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     await vscode.commands.executeCommand("vscode.diff", before, after, `${nameOf(row.file.path)} (${label} \u2194 now)`);
   }
 
-  /** Marks files as reviewed, or not. A folder or group stands for the files in it. */
-  async setReviewed(rows: Row[], reviewed: boolean): Promise<void> {
-    const files = new Set(rows.flatMap(filesIn));
-    let unreadable = 0;
-    for (const row of files) {
-      const state = this.reviews.of(row.parent.repository.rootUri);
-      if (!reviewed) {
-        removeReview(state, pathIn(row));
-        row.reviewed = false;
-        continue;
-      }
-      const [content, base] = await Promise.all([contentNow(row), this.baseOf(row)]);
-      if (content && base) {
-        addReview(state, pathIn(row), content, base);
-        row.reviewed = true;
-      } else {
-        unreadable++;
-      }
+  /** How much of a file is reviewed, such as "2 of 5". Undefined when it is all or nothing. */
+  private partReviewed(row: FileRow): string | undefined {
+    const review = this.reviewOf(row);
+    if (row.reviewed || !row.diff || !review) {
+      return undefined;
     }
+    const lines = linesFor(review, row.diff);
+    let blocks = 0;
+    let reviewedLines = 0;
+    let addedLines = 0;
+    for (const block of row.diff.blocks) {
+      blocks += lines.isReviewed(block, row.diff) ? 1 : 0;
+      reviewedLines += lines.addedIn(block);
+      addedLines += block.added;
+    }
+    if (blocks > 0) {
+      return `${blocks} of ${row.diff.blocks.length}`;
+    }
+    return reviewedLines > 0 ? `${reviewedLines} of ${addedLines} lines` : undefined;
+  }
+
+  /** Goes to changed lines, in the diff when that is open. */
+  async goToBlock(row: BlockRow): Promise<void> {
+    const document = await vscode.workspace.openTextDocument(row.parent.uri);
+    const editor = findEditor(document) ?? await vscode.window.showTextDocument(document);
+    const line = Math.min(row.block.line, document.lineCount - 1);
+    const position = new vscode.Position(line, document.lineAt(line).firstNonWhitespaceCharacterIndex);
+    editor.selection = new vscode.Selection(position, position);
+    editor.revealRange(new vscode.Range(position, position), vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+  }
+
+  /** Marks files or changed lines as reviewed, or not. A folder or group stands for the files in it. */
+  async setReviewed(rows: Row[], reviewed: boolean): Promise<void> {
+    const targets = new Set(rows.flatMap(targetsIn));
+    const results = await inBatches([...targets], this.reviewTarget.bind(this, reviewed));
+    const unreadable = results.filter(function failed(isDone) { return !isDone; }).length;
     await this.reviews.save();
     this.show();
     await this.refresh();
@@ -180,6 +266,126 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
         ? "One file can't be read, so it can't be marked as reviewed."
         : unreadable + " files can't be read, so they can't be marked as reviewed.");
     }
+  }
+
+  /** Returns false when the file can't be read. */
+  private reviewTarget(reviewed: boolean, target: FileRow | BlockRow): Promise<boolean> {
+    return "block" in target ? this.reviewLines(target.parent, reviewed, target.block) : this.reviewFile(target, reviewed);
+  }
+
+  private async reviewFile(row: FileRow, reviewed: boolean): Promise<boolean> {
+    if (await this.reviewLines(row, reviewed)) {
+      return true;
+    }
+    const state = this.reviews.of(row.parent.repository.rootUri);
+    if (!reviewed) {
+      removeReview(state, pathIn(row));
+      row.reviewed = false;
+      return true;
+    }
+    const [content, base] = await Promise.all([contentNow(row), this.baseOf(row)]);
+    if (content && base) {
+      addReview(state, pathIn(row), content, base);
+      row.reviewed = true;
+    }
+    return row.reviewed;
+  }
+
+  /** Marks one block, or all of them. Returns false when the file can't be compared by line. */
+  private async reviewLines(row: FileRow, reviewed: boolean, only?: Block): Promise<boolean> {
+    const diff = await this.diffOf(row);
+    if (!diff) {
+      return false;
+    }
+    const lines = linesFor(this.reviewOf(row), diff);
+    for (const block of only ? [only] : diff.blocks) {
+      lines.setBlock(block, diff, reviewed);
+    }
+    row.reviewed = saveLines(this.reviews.of(row.parent.repository.rootUri), pathIn(row), diff, lines, !reviewed);
+    return true;
+  }
+
+  /** Marks the changed lines in the selection of an editor. */
+  async reviewSelection(editor: vscode.TextEditor, reviewed: boolean): Promise<void> {
+    if (editor.document.isDirty) {
+      void vscode.window.showInformationMessage("Save the file first.");
+      return;
+    }
+    await this.refresh(true);
+    const side = this.sideOf(editor.document);
+    if (!side) {
+      void vscode.window.showInformationMessage("No changes to review here. The file may be hidden from Changes, or compared with another version.");
+      return;
+    }
+    const diff = await this.diffOf(side.row);
+    if (!diff) {
+      void vscode.window.showInformationMessage("This file can't be reviewed by line. Use its checkbox in Changes.");
+      return;
+    }
+    const lines = linesFor(this.reviewOf(side.row), diff);
+    let found = false;
+    for (const selection of editor.selections) {
+      const first = selection.start.line;
+      // Selecting whole lines leaves the cursor at the start of the next one.
+      const last = selection.end.character === 0 && selection.end.line > first ? selection.end.line - 1 : selection.end.line;
+      for (const block of diff.blocks) {
+        if (!touches(block, first, last, side.isOld)) {
+          continue;
+        }
+        found = true;
+        if (side.isOld) {
+          lines.setRemoved(block, diff, first, last, reviewed);
+        } else if (block.added === 0) {
+          lines.setBlock(block, diff, reviewed);
+        } else {
+          lines.setAdded(block, diff, first, last, reviewed);
+        }
+      }
+    }
+    if (!found) {
+      void vscode.window.showInformationMessage("No changed lines are selected.");
+      return;
+    }
+    side.row.reviewed = saveLines(this.reviews.of(side.row.parent.repository.rootUri), pathIn(side.row), diff, lines, !reviewed);
+    await this.reviews.save();
+    this.show();
+  }
+
+  /** The reviewed lines to mark in an editor. */
+  async reviewedLinesIn(document: vscode.TextDocument): Promise<number[]> {
+    const side = this.sideOf(document);
+    const diff = side && this.reviewOf(side.row) && await this.diffOf(side.row);
+    if (!diff) {
+      return [];
+    }
+    const lines = linesFor(this.reviewOf(side.row), diff);
+    const reviewed: number[] = [];
+    for (const block of diff.blocks) {
+      if (side.isOld) {
+        reviewed.push(...lines.removedIn(block, diff));
+        continue;
+      }
+      for (let line = block.line; line < block.line + block.added; line++) {
+        if (lines.hasLine(line)) {
+          reviewed.push(line);
+        }
+      }
+    }
+    return reviewed;
+  }
+
+  private sideOf(document: vscode.TextDocument): Side | undefined {
+    const uri = document.uri.toString();
+    for (const row of this.rows.flatMap(filesOf)) {
+      if (row.uri.toString() === uri) {
+        return { row: row, isOld: false };
+      }
+      const { commit } = row.parent.base;
+      if (document.uri.scheme === "git" && commit && this.git?.toGitUri(row.uri.with({ path: row.file.originalPath }), commit).toString() === uri) {
+        return { row: row, isOld: true };
+      }
+    }
+    return undefined;
   }
 
   showOnlyUnreviewed(only: boolean): void {
@@ -191,6 +397,9 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   /** Hides files or folders. Called with the row under the mouse and all selected rows. */
   async hide(row: Row, selected?: Row[]): Promise<void> {
     for (const item of selected?.includes(row) ? selected : [row]) {
+      if ("block" in item) {
+        continue;
+      }
       const files = filesIn(item);
       const { repository } = files[0].parent;
       const state = this.reviews.of(repository.rootUri);
@@ -254,32 +463,41 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     return row.file.kind === "New" ? NO_FILE : this.bases.of(repository, base.commit, row.uri.with({ path: row.file.originalPath }));
   }
 
-  /** Reads which files are still as they were when they were reviewed. Forgets the review of the others. */
+  /** Reads how much of each file is still reviewed. */
   private async readReviews(files: FileRow[]): Promise<void> {
-    let forgot = false;
-    for (const row of files) {
-      const reviewed = this.reviews.of(row.parent.repository.rootUri).reviewed;
-      const review = reviewed[pathIn(row)];
-      if (!review) {
-        continue;
-      }
-      const content = await contentNow(row);
-      row.reviewed = isReviewed(review, content, await this.baseOf(row));
-      // The file can be reviewed again while this waits.
-      if (review.content !== content && reviewed[pathIn(row)] === review) {
-        delete reviewed[pathIn(row)];
-        forgot = true;
-      }
-    }
-    if (forgot) {
+    const changed = await inBatches(files.filter(this.reviewOf, this), this.readReview.bind(this));
+    if (changed.includes(true)) {
       await this.reviews.save();
     }
   }
 
-  async refresh(): Promise<void> {
+  /** Returns whether there is something to save. */
+  private async readReview(row: FileRow): Promise<boolean> {
+    const [content, base] = await Promise.all([contentNow(row), this.baseOf(row)]);
+    const known = this.reviewOf(row);
+    row.reviewed = isReviewed(known, content, base);
+    if (row.reviewed && known?.marks) {
+      return false;
+    }
+    const diff = known && (row.reviewed || known.marks) ? await this.diffOf(row) : undefined;
+    // The file can be reviewed again while this waits.
+    const review = this.reviewOf(row);
+    const state = this.reviews.of(row.parent.repository.rootUri);
+    if (review && diff) {
+      row.reviewed = saveLines(state, pathIn(row), diff, linesFor(review, diff));
+      return row.reviewed || review.content !== diff.content;
+    }
+    if (review && review === known && review.content !== content) {
+      removeReview(state, pathIn(row));
+      return true;
+    }
+    return false;
+  }
+
+  async refresh(always = false): Promise<void> {
     clearTimeout(this.timer);
     const request = ++this.request;
-    if (!this.git || !this.view.visible) {
+    if (!this.git || !(always || this.view.visible || this.hasMarkedEditors)) {
       return;
     }
     const rows: RepositoryRow[] = [];
@@ -449,11 +667,15 @@ async function contentNow(row: FileRow): Promise<string | undefined> {
   return row.file.kind === "Deleted" ? NO_FILE : contentOf(row.uri);
 }
 
-function isUnreviewed(row: FileRow): boolean {
+function isUnreviewed(row: { reviewed: boolean }): boolean {
   return !row.reviewed;
 }
 
-function filesIn(row: Row): FileRow[] {
+function targetsIn(row: Row): (FileRow | BlockRow)[] {
+  return "block" in row ? [row] : filesIn(row);
+}
+
+function filesIn(row: Exclude<Row, BlockRow>): FileRow[] {
   if ("folders" in row) {
     return [...row.folders.flatMap(filesIn), ...row.files];
   }
@@ -464,7 +686,55 @@ function pathIn(row: FileRow): string {
   return row.file.path.slice(row.parent.repository.rootUri.path.length + 1);
 }
 
-function checkbox(files: FileRow[]): vscode.TreeItem["checkboxState"] {
+async function inBatches<T>(items: T[], work: (item: T) => Promise<boolean>): Promise<boolean[]> {
+  const results: boolean[] = [];
+  for (let i = 0; i < items.length; i += BATCH) {
+    results.push(...await Promise.all(items.slice(i, i + BATCH).map(function start(item) { return work(item); })));
+  }
+  return results;
+}
+
+/** Whether selected lines cover part of a block. Removed lines are between two lines, so either one will do. */
+function touches(block: Block, first: number, last: number, isOld: boolean): boolean {
+  if (isOld) {
+    return first < block.removedLine + block.removed && last >= block.removedLine && block.removed > 0;
+  }
+  return block.added === 0 ? first <= block.line && last >= block.line - 1 : first < block.line + block.added && last >= block.line;
+}
+
+function blockItem(row: BlockRow): vscode.TreeItem {
+  const { block, diff } = row;
+  const item = new vscode.TreeItem(whereIs(block), vscode.TreeItemCollapsibleState.None);
+  item.id = [row.parent.uri.toString(), block.line, block.removedLine].join("#");
+  const lines = block.added > 0
+    ? diff.afterText.slice(block.line, block.line + block.added)
+    : diff.beforeText.slice(block.removedLine, block.removedLine + block.removed);
+  const text = toUtf8(lines.find(function hasText(line) { return line.trim() !== ""; }) ?? "").trim().slice(0, 200);
+  const part = row.reviewed || row.reviewedLines === 0 ? "" : row.reviewedLines < block.added
+    ? `${row.reviewedLines} of ${block.added} lines \u00B7 `
+    : "removed lines not reviewed \u00B7 ";
+  item.description = part + text;
+  item.tooltip = item.label + "\n" + item.description;
+  item.iconPath = new vscode.ThemeIcon(block.added === 0 ? "diff-removed" : block.removed === 0 ? "diff-added" : "diff-modified");
+  item.contextValue = "reviewBlock";
+  item.checkboxState = checkbox([row]);
+  item.command = { command: "codeNotesMap.goToChange", title: "Go to Change", arguments: [row] };
+  return item;
+}
+
+/** Such as "Lines 12\u201318". */
+function whereIs(block: Block): string {
+  if (block.added === 0) {
+    return block.removed === 1 ? `1 removed at line ${block.line + 1}` : `${block.removed} removed at line ${block.line + 1}`;
+  }
+  return block.added === 1 ? `Line ${block.line + 1}` : `Lines ${block.line + 1}\u2013${block.line + block.added}`;
+}
+
+function toUtf8(text: string): string {
+  return Buffer.from(text, "latin1").toString("utf8");
+}
+
+function checkbox(files: { reviewed: boolean }[]): vscode.TreeItem["checkboxState"] {
   const reviewed = !files.some(isUnreviewed);
   return {
     state: reviewed ? vscode.TreeItemCheckboxState.Checked : vscode.TreeItemCheckboxState.Unchecked,

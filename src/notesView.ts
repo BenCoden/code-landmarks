@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
 import { COLOR_NAMES, ColorName, isColorName, noteColor } from "./colors";
-import { cursorPosition } from "./documents";
+import { cursorPosition, findEditor } from "./documents";
 import { buildMap, findNodeAt } from "./mapModel";
-import { findEditor, MapView } from "./mapView";
+import { MapView } from "./mapView";
 import { groupByFile, groupForCursor, NoteGroup, PlacedNote } from "./noteModel";
 import { Notes } from "./notes";
 import { SymbolSource } from "./symbolSource";
