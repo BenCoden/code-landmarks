@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- <Property name="commented"/> -->
+<Theme xmlns:x="http://example.com/x" name="Standard">
+  <Control name="TextBox">
+    <Property name="Width" value="100" />
+    <Property name="Height" value="24" />
+    <Property
+        type="System.Drawing.Color"
+        value='a "quoted" > b &amp; c'
+        name="BackColor" />
+    <State id="hover"><x:Property key="Border" value="1" /></State>
+    <Text>plain <b class="x">bold</b></Text>
+    <![CDATA[ <Property name="cdata"/> ]]>
+  </Control>
+  <Empty />
+</Theme>

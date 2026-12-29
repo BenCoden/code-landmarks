@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { addAttributes } from "./attributes";
 import { MapSymbol } from "./mapModel";
 import { readSymbols } from "./symbols";
 
@@ -86,6 +87,7 @@ export class SymbolSource implements vscode.Disposable {
     if (request !== entry.request || version !== entry.document.version) {
       return;
     }
+    addAttributes(entry.document.languageId, entry.document.getText(), symbols);
     entry.symbols = symbols;
     this.changed.fire(entry.document);
     if (symbols.length === 0 && entry.document.getText().trim() !== "" && attempt < RETRY_DELAYS.length) {

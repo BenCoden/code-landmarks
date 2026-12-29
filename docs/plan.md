@@ -19,7 +19,7 @@ The extension gets one icon in the activity bar, labeled Code Notes. The panel h
 
 ![Mockup of the panel](mockup.png)
 
-- **Map** (top): classes, methods, properties, and fields in the open file, nested the way the code is. C# members are grouped by region.
+- **Map** (top): classes, methods, properties, and fields in the open file, nested the way the code is. C# members are grouped by region, and XML elements show their attributes.
 - **Notes** (middle): sticky notes for the member under the cursor, the open file, and the project.
 - **Changes** (bottom): files changed in Git, to go through and mark as reviewed. The mockup is from before this was added.
 

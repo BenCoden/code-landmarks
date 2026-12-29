@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+- The map shows the attributes of XML elements next to their names, with `name`, `id`, and `key` first. Hover over a row to see all of them. The filter finds attribute names and values too.
+- Fixed colors and notes moving to another member with the same name, such as an XML element, when one was added or removed above it in an open file.
+
 ## 0.8.0
 - The map groups C# members by the `#region` they are in, including nested regions. Click a region to go to it, or collapse it. A button at the top of the map turns this off and on.
 - Sorting works inside each region, and the filter finds regions by name too.

@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { summarize, textOf } from "./attributes";
 import { ColorName, isColorName, themeColor } from "./colors";
 import { cursorPosition } from "./documents";
 import { buildMap, CONTAINER_KINDS, findNodeAt, MapNode, REGION, SortOrder } from "./mapModel";
@@ -55,11 +56,13 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     const item = new vscode.TreeItem(symbol.name, this.collapsibleState(node));
     // A separate id while filtering keeps matches open without losing the rows you collapsed.
     item.id = (this.filter ? "filtered:" : "") + this.document?.uri.toString() + "|" + node.id;
-    item.description = symbol.detail;
+    const attributes = symbol.attributes ?? [];
+    item.description = [symbol.detail, summarize(attributes)].join(" ").trim();
     item.contextValue = symbol.kind === REGION ? "region" : "member";
     const texts = this.noteTexts.get(node.id) ?? [];
     const heading = [symbol.kind, symbol.name, symbol.detail].join(" ").trim() + "\nLine " + (symbol.nameRange.start.line + 1);
-    item.tooltip = [heading, ...texts].join("\n\n");
+    const details = attributes.length > 0 ? [attributes.map(textOf).join("\n")] : [];
+    item.tooltip = [heading, ...details, ...texts].join("\n\n");
     const color = this.document && this.marks.memberColor(this.document, node);
     item.iconPath = symbolIcon(symbol.kind, color);
     item.resourceUri = color || texts.length > 0 ? rowUri(color, texts.length) : undefined;

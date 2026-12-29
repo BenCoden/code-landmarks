@@ -10,6 +10,12 @@ export interface Range {
   end: Position;
 }
 
+export interface Attribute {
+  name: string;
+  /** The whole attribute, such as name="Width". */
+  text: string;
+}
+
 export interface MapSymbol {
   name: string;
   /** What follows the name, such as "(Order) : decimal". */
@@ -18,6 +24,8 @@ export interface MapSymbol {
   kind: string;
   range: Range;
   nameRange: Range;
+  /** XML only. Not part of the id of a node, so colors and notes stay when an attribute changes. */
+  attributes?: Attribute[];
   children: MapSymbol[];
 }
 
@@ -129,9 +137,9 @@ function groupByRegion(nodes: MapNode[], parent: MapNode | undefined, regions: R
 function arrange(nodes: MapNode[], order: SortOrder, filter: string): MapNode[] {
   const shown: MapNode[] = [];
   for (const node of nodes) {
-    const nameMatches = node.symbol.name.toLowerCase().includes(filter);
-    node.children = arrange(node.children, order, nameMatches ? "" : filter);
-    if (nameMatches || node.children.length > 0) {
+    const isMatch = matches(node.symbol, filter);
+    node.children = arrange(node.children, order, isMatch ? "" : filter);
+    if (isMatch || node.children.length > 0) {
       shown.push(node);
     }
   }
@@ -141,6 +149,11 @@ function arrange(nodes: MapNode[], order: SortOrder, filter: string): MapNode[] 
     shown.sort(compareKind);
   }
   return shown;
+}
+
+function matches(symbol: MapSymbol, filter: string): boolean {
+  function includesFilter(text: string): boolean { return text.toLowerCase().includes(filter); }
+  return includesFilter(symbol.name) || (symbol.attributes ?? []).some(function hasFilter(attribute) { return includesFilter(attribute.text); });
 }
 
 function compareSymbols(a: MapSymbol, b: MapSymbol): number {
