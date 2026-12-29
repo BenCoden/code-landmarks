@@ -16,7 +16,7 @@ On the `bencoden` publisher, open Trusted Publishing, expand Create, and enter:
 
 | Field | Value |
 |---|---|
-| Policy name | `Code Notes & Map publish` |
+| Policy name | `Code Notes Map publish` |
 | Repository owner | `BenCoden` |
 | Repository | `code-notes-map` |
 | Workflow | `publish.yml` |
