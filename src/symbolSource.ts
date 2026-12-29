@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { addAttributes } from "./attributes";
-import { MapSymbol } from "./mapModel";
+import { buildMap, MapNode, MapSymbol } from "./mapModel";
 import { readSymbols } from "./symbols";
 
 const UPDATE_DELAY = 300;
@@ -10,6 +10,8 @@ const RETRY_DELAYS = [1000, 2000, 4000, 8000, 15000, 30000];
 interface Entry {
   document: vscode.TextDocument;
   symbols: MapSymbol[];
+  /** The map in file order, built when it is first needed. */
+  nodes: MapNode[] | undefined;
   /** The version of the document the symbols are from. */
   version: number | undefined;
   request: number;
@@ -50,7 +52,7 @@ export class SymbolSource implements vscode.Disposable {
     }
     for (const document of needed) {
       if (!this.entries.has(document)) {
-        const entry: Entry = { document: document, symbols: [], version: undefined, request: 0, timer: undefined };
+        const entry: Entry = { document: document, symbols: [], nodes: undefined, version: undefined, request: 0, timer: undefined };
         this.entries.set(document, entry);
         void this.load(entry, 0);
       }
@@ -59,6 +61,15 @@ export class SymbolSource implements vscode.Disposable {
 
   symbols(document: vscode.TextDocument): MapSymbol[] {
     return this.entries.get(document)?.symbols ?? [];
+  }
+
+  /** Every member in file order, without regions. Shared, so don't change it. */
+  nodes(document: vscode.TextDocument): MapNode[] {
+    const entry = this.entries.get(document);
+    if (!entry) {
+      return [];
+    }
+    return entry.nodes ??= buildMap(entry.symbols, "position", "");
   }
 
   /** False while an edit is waiting to be read. Until then, places in the code and in the symbols don't agree. */
@@ -96,6 +107,7 @@ export class SymbolSource implements vscode.Disposable {
     }
     addAttributes(entry.document.languageId, entry.document.getText(), symbols);
     entry.symbols = symbols;
+    entry.nodes = undefined;
     entry.version = version;
     this.changed.fire(entry.document);
     if (symbols.length === 0 && entry.document.getText().trim() !== "" && attempt < RETRY_DELAYS.length) {

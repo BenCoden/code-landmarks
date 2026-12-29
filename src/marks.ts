@@ -78,7 +78,7 @@ export class Marks implements vscode.Disposable {
       marks.members.push({ id: node.id, color: color, node: node, nameAt: node.symbol.nameRange.start });
     }
     if (this.source.isCurrent(document)) {
-      matchMembers(marks.members, this.nodesOf(document));
+      matchMembers(marks.members, this.source.nodes(document));
     }
     await this.save(document, marks);
     this.watchSymbols();
@@ -234,7 +234,7 @@ export class Marks implements vscode.Disposable {
     if (!marks || marks.members.length === 0) {
       return;
     }
-    const nodes = this.nodesOf(document);
+    const nodes = this.source.nodes(document);
     let changed = matchMembers(marks.members, nodes);
     if (marks.members.some(isLost)) {
       // Undo, or pasting cut code somewhere else, can bring the member back.
@@ -249,10 +249,6 @@ export class Marks implements vscode.Disposable {
       void this.save(document, marks);
     }
     this.refresh(document);
-  }
-
-  private nodesOf(document: vscode.TextDocument): MapNode[] {
-    return buildMap(this.source.symbols(document), "position", "");
   }
 
   private onDocumentChanged(event: vscode.TextDocumentChangeEvent): void {

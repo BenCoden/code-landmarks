@@ -33,6 +33,7 @@
 
   function createCard(id) {
     const card = element("section", "card");
+    card.setAttribute("role", "group");
     const head = element("div", "head");
     const title = element("button", "title");
     const color = element("button", "tool", "Change color");
@@ -60,7 +61,16 @@
       colors.hidden = !colors.hidden;
       color.setAttribute("aria-expanded", String(!colors.hidden));
     }
-    color.addEventListener("click", toggleColors);
+    color.addEventListener("click", function open() {
+      toggleColors();
+      colors.querySelector('[aria-pressed="true"]')?.focus();
+    });
+    colors.addEventListener("keydown", function close(event) {
+      if (event.key === "Escape") {
+        toggleColors();
+        color.focus();
+      }
+    });
     title.addEventListener("click", function open() { vscode.postMessage({ type: "goTo", id: id }); });
     remove.addEventListener("click", function removeNote() { vscode.postMessage({ type: "remove", id: id }); });
     attach.addEventListener("click", function attachNote() { vscode.postMessage({ type: "attach", id: id }); });
@@ -87,6 +97,7 @@
     }
     parts.card.classList.remove(...COLORS);
     parts.card.classList.add(note.color);
+    parts.card.setAttribute("aria-label", note.title);
     parts.title.textContent = note.title;
     parts.title.title = note.canOpen ? "Go to " + note.title : "";
     parts.title.disabled = !note.canOpen;
@@ -137,15 +148,20 @@
         fit(text);
       }
     }
-    tabs.here.setAttribute("aria-selected", String(tab === "here"));
-    tabs.all.setAttribute("aria-selected", String(tab === "all"));
+    for (const name of ["here", "all"]) {
+      tabs[name].setAttribute("aria-selected", String(tab === name));
+      tabs[name].tabIndex = tab === name ? 0 : -1;
+    }
+    list.setAttribute("aria-labelledby", tabs[tab].id);
     tabs.all.textContent = content.count > 0 ? "All (" + content.count + ")" : "All";
     search.hidden = tab !== "all" || content.count === 0;
     empty.hidden = shown.length > 0;
     empty.querySelector("p").textContent = tab === "all" && content.count > 0
       ? "No notes match your search."
       : content.count > 0 ? "No notes for this file or the project." : "No notes yet. Add one here, or right-click in the editor or on the map.";
-    document.getElementById("add").hidden = tab === "all" && content.count > 0;
+    tabs.here.addEventListener("keydown", onTabKey);
+  tabs.all.addEventListener("keydown", onTabKey);
+  document.getElementById("add").hidden = tab === "all" && content.count > 0;
   }
 
   // Leaves cards that are already in the right order alone, because moving one takes away its focus.
@@ -154,17 +170,39 @@
       return;
     }
     const keep = new Set(shown);
+    const focused = document.activeElement?.closest(".card");
+    const position = [...list.children].indexOf(focused);
     for (const child of [...list.children]) {
       if (!keep.has(child)) {
         child.remove();
       }
     }
-    const active = shown.indexOf(document.activeElement?.closest(".card"));
+    const active = shown.indexOf(focused);
     for (let i = 0; i < active; i++) {
       list.insertBefore(shown[i], shown[active]);
     }
     for (let i = active + 1; i < shown.length; i++) {
       list.append(shown[i]);
+    }
+    if (focused && active < 0 && document.hasFocus()) {
+      focusNear(position);
+    }
+  }
+
+  /** Keeps the keyboard in the list after the focused note is deleted. */
+  function focusNear(position) {
+    const left = [...list.querySelectorAll(".card")];
+    const after = left.find(function isAfter(card) { return [...list.children].indexOf(card) >= position; });
+    const next = after ?? left.at(-1);
+    (next ? next.querySelector("textarea") : tabs[tab]).focus();
+  }
+
+  function onTabKey(event) {
+    const next = { ArrowLeft: "here", Home: "here", ArrowRight: "all", End: "all" }[event.key];
+    if (next) {
+      event.preventDefault();
+      choose(next);
+      tabs[next].focus();
     }
   }
 

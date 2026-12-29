@@ -68,7 +68,7 @@ export class Notes implements vscode.Disposable {
   placed(): PlacedNote[] {
     const places = new Map<Note, PlacedNote>();
     for (const [document, file] of this.open) {
-      const nodes = this.nodesOf(document);
+      const nodes = this.source.nodes(document);
       for (const tracked of file.tracked) {
         const line = lineOf(tracked);
         const position = tracked.member?.node?.symbol.nameRange.start ?? tracked.range?.start;
@@ -266,10 +266,6 @@ export class Notes implements vscode.Disposable {
     this.changed.fire();
   }
 
-  private nodesOf(document: vscode.TextDocument): MapNode[] {
-    return buildMap(this.source.symbols(document), "position", "");
-  }
-
   /** Starts following notes that were added to an open file, and stops following removed ones. */
   private retrack(): void {
     for (const document of this.open.keys()) {
@@ -317,7 +313,7 @@ export class Notes implements vscode.Disposable {
     if (members.length === 0 || !this.source.isCurrent(document)) {
       return false;
     }
-    const renamed = matchMembers(members, this.nodesOf(document));
+    const renamed = matchMembers(members, this.source.nodes(document));
     for (const { note, member } of file.tracked) {
       note.memberRepeats = member?.node ? member.repeats : note.memberRepeats;
     }

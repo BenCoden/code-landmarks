@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { summarize, textOf } from "./attributes";
-import { ColorName, isColorName, themeColor } from "./colors";
+import { colorLabel, ColorName, isColorName, themeColor } from "./colors";
 import { cursorPosition, findEditor } from "./documents";
 import { buildMap, CONTAINER_KINDS, findNodeAt, MapNode, REGION, SortOrder } from "./mapModel";
 import { Marks } from "./marks";
@@ -66,6 +66,15 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     const color = this.document && this.marks.memberColor(this.document, node);
     item.iconPath = symbolIcon(symbol.kind, color);
     item.resourceUri = color || texts.length > 0 ? rowUri(color, texts.length) : undefined;
+    // The color and the note mark are only visible, so a screen reader needs them in words.
+    item.accessibilityInformation = {
+      label: [
+        [symbol.kind, symbol.name, item.description].join(" ").trim(),
+        "line " + (symbol.nameRange.start.line + 1),
+        ...(color ? [colorLabel(color)] : []),
+        ...(texts.length > 0 ? [countNotes(texts.length)] : [])
+      ].join(", ")
+    };
     item.command = { command: "codeNotesMap.goTo", title: "Go to Code", arguments: [node] };
     return item;
   }
@@ -252,6 +261,10 @@ function symbolIcon(kind: string, color: ColorName | undefined): vscode.ThemeIco
   return new vscode.ThemeIcon("symbol-" + dashed, tint);
 }
 
+function countNotes(count: number): string {
+  return count === 1 ? "1 note" : count + " notes";
+}
+
 const ROW_SCHEME = "code-notes-map";
 
 function rowUri(color: ColorName | undefined, notes: number): vscode.Uri {
@@ -268,7 +281,7 @@ export const rowDecorations: vscode.FileDecorationProvider = {
     const hasNotes = notes !== "0";
     return new vscode.FileDecoration(
       hasNotes ? "\u25A0" : undefined,
-      hasNotes ? (notes === "1" ? "1 note" : notes + " notes") : undefined,
+      hasNotes ? countNotes(Number(notes)) : undefined,
       isColorName(color) ? themeColor(color) : undefined
     );
   }

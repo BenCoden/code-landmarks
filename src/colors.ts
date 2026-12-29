@@ -28,6 +28,10 @@ export function themeColor(color: ColorName): vscode.ThemeColor {
   return new vscode.ThemeColor("codeNotesMap." + color);
 }
 
+export function colorLabel(color: ColorName): string {
+  return SHADES[color].label;
+}
+
 /** The background of a note. The same in every theme, with dark text on it. */
 export function noteColor(color: ColorName): string {
   return SHADES[color].note;
@@ -46,14 +50,17 @@ export function memberDecoration(color: ColorName): vscode.TextEditorDecorationT
   });
 }
 
+/** A line under the text carries the color, so the fill can stay light enough to read code on. */
 export function highlightDecoration(color: ColorName): vscode.TextEditorDecorationType {
   return vscode.window.createTextEditorDecorationType({
-    borderRadius: "2px",
+    borderColor: themeColor(color),
+    borderStyle: "solid",
+    borderWidth: "0 0 2px 0",
     rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
     overviewRulerColor: themeColor(color),
     overviewRulerLane: vscode.OverviewRulerLane.Center,
-    dark: { backgroundColor: background(SHADES[color].dark, 0.34) },
-    light: { backgroundColor: background(SHADES[color].light, 0.32) }
+    dark: { backgroundColor: background(SHADES[color].dark, 0.16) },
+    light: { backgroundColor: background(SHADES[color].light, 0.16) }
   });
 }
 

@@ -35,6 +35,17 @@ describe("code map", function () {
     await waitFor(function loaded() { return hasRow("Class OrderService"); });
   });
 
+  it("tells a screen reader the kind, line, and color of a row", async function () {
+    const node = map.getChildren().find(function isService(n) { return n.symbol.name === "OrderService"; });
+    const line = node.symbol.nameRange.start.line;
+    const editor = await open("orders.ts");
+    editor.selection = new vscode.Selection(line, 0, line, 0);
+    await vscode.commands.executeCommand("codeNotesMap.colorMemberAtCursor", "pink");
+    const label = map.getTreeItem(node).accessibilityInformation.label;
+    await vscode.commands.executeCommand("codeNotesMap.colorMemberAtCursor", "none");
+    assert.strictEqual(label, `Class OrderService, line ${line + 1}, Pink`);
+  });
+
   afterEach(async function () {
     map.setFilter("");
     await vscode.workspace.getConfiguration("codeNotesMap").update("sortBy", undefined, vscode.ConfigurationTarget.Global);
