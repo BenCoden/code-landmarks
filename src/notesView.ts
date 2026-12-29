@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
 import { COLOR_NAMES, ColorName, isColorName, noteColor } from "./colors";
 import { cursorPosition, findEditor } from "./documents";
-import { buildMap, findNodeAt } from "./mapModel";
+import { findNodeAt } from "./mapModel";
 import { MapView } from "./mapView";
 import { groupByFile, groupForCursor, NoteGroup, PlacedNote } from "./noteModel";
 import { Notes } from "./notes";
@@ -99,7 +99,7 @@ export class NotesView implements vscode.WebviewViewProvider, vscode.Disposable 
     const placed = this.notes.placed();
     const document = this.map.currentDocument();
     const editor = document && findEditor(document);
-    const nodes = document ? buildMap(this.source.symbols(document), "position", "") : [];
+    const nodes = document ? this.source.nodes(document) : [];
     const node = editor && findNodeAt(nodes, cursorPosition(editor));
     const here = groupForCursor(
       placed,
@@ -216,7 +216,7 @@ function page(webview: vscode.Webview, media: vscode.Uri): string {
   </div>
   <input id="search" type="search" placeholder="Search notes" aria-label="Search notes" hidden>
   <div id="notes" role="tabpanel"></div>
-  <div id="empty" hidden><p></p><button id="add">Add Note</button></div>
+  <div id="empty" hidden><p role="status"></p><button id="add">Add Note</button></div>
   <script nonce="${nonce}" src="${script}"></script>
 </body>
 </html>`;

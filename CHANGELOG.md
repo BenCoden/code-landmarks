@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0
+- Faster on very large files. Moving the cursor and typing in files of 5,000 lines and more take a fraction of the work they did.
+- Code under a highlight is easier to read, above all in dark themes. The fill is lighter, with a line in the full color under the text.
+- The Notes section works fully with the keyboard: arrow keys switch between Here and All, Escape closes the colors, and deleting a note moves to the next one.
+- Screen readers now say the kind, line, color, and number of notes of a map row, and which note you are on.
+- Notes keep their color with Windows contrast themes.
+
 ## 0.11.0
 - Export notes, colors, and highlights to a file, and import them on another machine. Both are in the **...** menu of the Notes section. An import adds to what you have, and asks before it replaces anything.
 - Fixed colors and notes moving to another item with the same name, such as an XML element, when theirs was deleted or when the file changed while it was closed. If their item can't be found, a color is hidden and a note is listed as Unattached.
