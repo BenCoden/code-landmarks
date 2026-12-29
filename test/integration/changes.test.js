@@ -92,6 +92,18 @@ describe("changes", function () {
     assert.strictEqual(changes.getChildren().length, 3);
   });
 
+  it("groups files with the same name", async function () {
+    write("src/kept.xsd", "x\n");
+    await status();
+    await waitFor(function listed() { return changes.find("kept.xsd"); });
+    const group = changes.getChildren().find(function matches(row) { return row.name === "kept"; });
+    assert.strictEqual(changes.getTreeItem(group).description, "2 files \u00B7 src");
+    assert.deepStrictEqual(changes.getChildren(group), [changes.find("kept.cs"), changes.find("kept.xsd")]);
+    fs.rmSync(path.join(root, "src/kept.xsd"));
+    await status();
+    await waitFor(function gone() { return !changes.find("kept.xsd"); });
+  });
+
   it("opens the diff of changed, renamed, and new files", async function () {
     for (const [name, before] of [["kept.cs", "one\n"], ["renamed.cs", "a file that"], ["new.cs", ""]]) {
       await vscode.commands.executeCommand("codeNotesMap.openDiff", changes.find(name));

@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { ChangedFile, ChangedFolder, changedFiles, describeChange, groupByFolder, nameOf, ReportedChange, UNTRACKED, whatChanged } from "./changeModel";
+import { ChangedFile, ChangedFolder, changedFiles, describeChange, folderBelow, folderOf, groupByFolder, groupByName, nameOf, ReportedChange, SameName, UNTRACKED, whatChanged } from "./changeModel";
 import { GitApi, GitChange, GitExtension, GitRepository } from "./gitApi";
 
 const UPDATE_DELAY = 300;
@@ -28,7 +28,8 @@ interface FileRow {
 }
 
 type FolderRow = ChangedFolder<FileRow>;
-type Row = RepositoryRow | FolderRow | FileRow;
+type NameRow = SameName<FileRow>;
+type Row = RepositoryRow | FolderRow | NameRow | FileRow;
 
 /** The Changes section: files changed in Git that still exist. */
 export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDocumentContentProvider, vscode.Disposable {
@@ -74,9 +75,12 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       return this.rows.length === 1 ? this.getChildren(this.rows[0]) : this.rows;
     }
     if ("repository" in row) {
-      return showsFolders() ? contentsOf(groupByFolder(row.files, row.repository.rootUri.path)) : row.files;
+      return showsFolders() ? contentsOf(groupByFolder(row.files, row.repository.rootUri.path)) : groupList(row.files);
     }
-    return "folders" in row ? contentsOf(row) : [];
+    if ("folders" in row) {
+      return contentsOf(row);
+    }
+    return "files" in row ? row.files : [];
   }
 
   getTreeItem(row: Row): vscode.TreeItem {
@@ -92,6 +96,15 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       item.id = row.repository.rootUri.toString();
       item.description = "compared with " + row.base.label;
       item.iconPath = new vscode.ThemeIcon("repo");
+      return item;
+    }
+    if ("files" in row) {
+      const { file, parent } = row.files[0];
+      const item = new vscode.TreeItem(row.name, vscode.TreeItemCollapsibleState.Expanded);
+      item.id = "name:" + folderOf(file.path) + "/" + row.name;
+      const folder = showsFolders() ? "" : folderBelow(file.path, parent.repository.rootUri.path);
+      item.description = row.files.length + " files" + (folder && " \u00B7 " + folder);
+      item.iconPath = new vscode.ThemeIcon("files");
       return item;
     }
     const item = new vscode.TreeItem(nameOf(row.file.path), vscode.TreeItemCollapsibleState.None);
@@ -237,7 +250,17 @@ function showsFolders(): boolean {
 }
 
 function contentsOf(folder: FolderRow): Row[] {
-  return [...folder.folders, ...folder.files];
+  return [...folder.folders, ...groupByName(folder.files)];
+}
+
+/** The rows of the list, where the files of a folder are next to each other. */
+function groupList(files: FileRow[]): Row[] {
+  const folders = new Map<string, FileRow[]>();
+  for (const row of files) {
+    const folder = folderOf(row.file.path);
+    folders.set(folder, [...folders.get(folder) ?? [], row]);
+  }
+  return [...folders.values()].flatMap(groupByName<FileRow>);
 }
 
 function hasFiles(row: RepositoryRow): boolean {

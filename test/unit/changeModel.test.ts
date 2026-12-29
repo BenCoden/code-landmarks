@@ -1,5 +1,5 @@
 import * as assert from "node:assert";
-import { ChangedFile, ChangedFolder, changedFiles, describeChange, groupByFolder } from "../../src/changeModel";
+import { ChangedFile, ChangedFolder, changedFiles, describeChange, groupByFolder, groupByName } from "../../src/changeModel";
 
 function change(path: string, status: number, originalPath = path): { path: string; originalPath: string; status: number } {
   return { path: path, originalPath: originalPath, status: status };
@@ -36,6 +36,15 @@ describe("changeModel", function () {
     const top = groupByFolder(rows, "/r");
     assert.deepStrictEqual(outline(top), ["src/", "  models/", "    c.cs", "  b.cs", "test/unit/deep/", "  d.cs", "a.cs"]);
     assert.strictEqual(top.folders[1].path, "/r/test/unit/deep");
+  });
+
+  it("groups files that share a name", function () {
+    const names = ["Order.cs", "Order.Designer.cs", "Order.xsd", "OrderLine.cs", "Shop.Core.csproj", "Shop.Web.csproj", "Page.xaml", "Page.xaml.cs", ".gitignore", ".gitattributes"];
+    const rows = names.map(function toRow(name) { return { file: changedFiles([change("/r/" + name, 5)])[0] }; });
+    const result = groupByName(rows).map(function toText(item) {
+      return "files" in item ? item.name + ": " + item.files.length : item.file.path.slice(3);
+    });
+    assert.deepStrictEqual(result, ["Order: 3", "OrderLine.cs", "Shop.Core.csproj", "Shop.Web.csproj", "Page: 2", ".gitignore", ".gitattributes"]);
   });
 
   it("describes renames, moves, and folders", function () {

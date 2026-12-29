@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.0
+- The Changes section groups files in the same folder that share a name, such as `Order.cs`, `Order.xsd`, and `Order.Designer.cs`.
+
 ## 0.5.0
 - The Changes section can show files in their folders. A button at the top switches between folders and a list.
 

@@ -93,7 +93,53 @@ function joinSingleFolders<T>(folder: ChangedFolder<T>): ChangedFolder<T> {
   return { ...folder, folders: folders };
 }
 
-function folderBelow(path: string, root: string): string {
+export interface SameName<T> {
+  name: string;
+  files: T[];
+}
+
+/**
+ * Groups files that differ only in what follows the name, such as Order.cs, Order.xsd, and Order.Designer.cs.
+ * Expects the files of one folder. A name that only one file has stays as that file.
+ */
+export function groupByName<T extends { file: ChangedFile }>(rows: T[]): (T | SameName<T>)[] {
+  const names = new Set<string>();
+  for (const row of rows) {
+    names.add(withoutExtension(row.file.path).toLowerCase());
+  }
+  const groups = new Map<string, SameName<T>>();
+  for (const row of rows) {
+    const own = withoutExtension(row.file.path);
+    const name = own.slice(0, sharedLength(own.toLowerCase(), names));
+    const group = groups.get(name.toLowerCase()) ?? { name: name, files: [] };
+    group.files.push(row);
+    groups.set(name.toLowerCase(), group);
+  }
+  return [...groups.values()].map(unwrapSingle);
+}
+
+function unwrapSingle<T>(group: SameName<T>): T | SameName<T> {
+  return group.files.length === 1 ? group.files[0] : group;
+}
+
+/** The length of the shortest name in the folder that this one starts with, up to a dot. */
+function sharedLength(name: string, names: Set<string>): number {
+  for (let dot = name.indexOf(".", 1); dot !== -1; dot = name.indexOf(".", dot + 1)) {
+    if (names.has(name.slice(0, dot))) {
+      return dot;
+    }
+  }
+  return name.length;
+}
+
+function withoutExtension(path: string): string {
+  const name = nameOf(path);
+  const dot = name.lastIndexOf(".");
+  // A dot at the start, as in .gitignore, is part of the name.
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
+export function folderBelow(path: string, root: string): string {
   return folderOf(path).slice(root.length).replace(/^\//, "");
 }
 
