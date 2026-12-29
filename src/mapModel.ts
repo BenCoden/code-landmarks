@@ -59,7 +59,7 @@ function buildLevel(
 ): MapNode[] {
   const used = new Map<string, number>();
   const nodes: MapNode[] = [];
-  const inPosition = [...symbols].sort(comparePosition);
+  const inPosition = [...symbols].sort(compareSymbols);
   for (const symbol of inPosition) {
     if (parent && CODE_KINDS.has(parent.symbol.kind) && LOCAL_KINDS.has(symbol.kind)) {
       continue;
@@ -88,8 +88,8 @@ function buildLevel(
   return nodes;
 }
 
-function comparePosition(a: MapSymbol, b: MapSymbol): number {
-  return a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character;
+function compareSymbols(a: MapSymbol, b: MapSymbol): number {
+  return comparePositions(a.range.start, b.range.start);
 }
 
 function compareName(a: MapNode, b: MapNode): number {
@@ -116,9 +116,9 @@ export function findNodeAt(nodes: MapNode[], position: Position): MapNode | unde
 }
 
 function contains(range: Range, position: Position): boolean {
-  return !isBefore(position, range.start) && !isBefore(range.end, position);
+  return comparePositions(range.start, position) <= 0 && comparePositions(position, range.end) <= 0;
 }
 
-function isBefore(a: Position, b: Position): boolean {
-  return a.line < b.line || (a.line === b.line && a.character < b.character);
+export function comparePositions(a: Position, b: Position): number {
+  return a.line - b.line || a.character - b.character;
 }

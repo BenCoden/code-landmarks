@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+- Give a class, method, or other member a color. It shows on the map, behind the code, and in the scroll bar.
+- Highlight selected code in yellow, green, cyan, pink, or purple.
+- Colors and highlights stay with their code as you edit, and are still there when you reopen the file.
+- The map now selects a member when the cursor is in the indentation before it.
+- Fixed the map sometimes selecting the wrong member after quick cursor moves.
+
 ## 0.1.0
 - Added the code map: a side panel that lists the types and members in the open file.
 - Click a member to jump to it. The map selects the member under the cursor as you move.

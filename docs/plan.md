@@ -46,7 +46,7 @@ Both sections can be resized or collapsed. The panel can be dragged to the right
 ### Colors and Highlights
 
 - Give a member a color. It shows on the map icon, behind the member in the editor, and in the scroll bar.
-- Highlight any selected code in yellow, green, or cyan.
+- Highlight any selected code in yellow, green, cyan, pink, or purple.
 - Both are still there when you reopen the file.
 
 ## How It Works
@@ -57,7 +57,7 @@ Both sections can be resized or collapsed. The panel can be dragged to the right
 | Map section | Native tree view |
 | Notes section | Webview, because tree rows can't show multi-line colored cards |
 | Editor colors, margin icons | Text editor decorations |
-| Storage | One JSON file per workspace, in VS Code's storage folder on your machine |
+| Storage | VS Code's own storage for the workspace, on your machine |
 
 ### Keeping Notes in Place
 

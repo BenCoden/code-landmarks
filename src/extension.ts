@@ -1,13 +1,27 @@
 import * as vscode from "vscode";
-import { SortOrder } from "./mapModel";
-import { MapView } from "./mapView";
+import { MapNode, SortOrder } from "./mapModel";
+import { labelColors, MapView } from "./mapView";
+import { Marks } from "./marks";
+import { MarkStore } from "./markStore";
+import { SymbolSource } from "./symbolSource";
 
 let map: MapView;
+let marks: Marks;
 
-export function activate(context: vscode.ExtensionContext): { map: MapView } {
-  map = new MapView();
+export function activate(context: vscode.ExtensionContext): { map: MapView; marks: Marks } {
+  const memory = vscode.workspace.workspaceFolders ? context.workspaceState : context.globalState;
+  const source = new SymbolSource();
+  marks = new Marks(new MarkStore(memory), source);
+  map = new MapView(source, marks);
   context.subscriptions.push(
+    source,
+    marks,
     map,
+    vscode.window.registerFileDecorationProvider(labelColors),
+    vscode.commands.registerCommand("codeNotesMap.colorMember", colorMember),
+    vscode.commands.registerCommand("codeNotesMap.colorMemberAtCursor", marks.colorMemberAtCursor, marks),
+    vscode.commands.registerCommand("codeNotesMap.highlight", marks.highlight, marks),
+    vscode.commands.registerCommand("codeNotesMap.clearFile", marks.clearFile, marks),
     vscode.commands.registerCommand("codeNotesMap.goTo", map.goTo, map),
     vscode.commands.registerCommand("codeNotesMap.refresh", map.refresh, map),
     vscode.commands.registerCommand("codeNotesMap.filter", showFilter),
@@ -16,7 +30,14 @@ export function activate(context: vscode.ExtensionContext): { map: MapView } {
     vscode.commands.registerCommand("codeNotesMap.sortByName", sortByName),
     vscode.commands.registerCommand("codeNotesMap.sortByKind", sortByKind)
   );
-  return { map: map };
+  return { map: map, marks: marks };
+}
+
+async function colorMember(node: MapNode, color?: unknown): Promise<void> {
+  const document = map.currentDocument();
+  if (document) {
+    await marks.askMemberColor(document, node, color);
+  }
 }
 
 function showFilter(): void {

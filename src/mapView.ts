@@ -1,10 +1,9 @@
 import * as vscode from "vscode";
-import { buildMap, findNodeAt, MapNode, MapSymbol, SortOrder } from "./mapModel";
-import { readSymbols } from "./symbols";
+import { ColorName, themeColor } from "./colors";
+import { buildMap, findNodeAt, MapNode, SortOrder } from "./mapModel";
+import { cursorPosition, Marks } from "./marks";
+import { SymbolSource } from "./symbolSource";
 
-const UPDATE_DELAY = 300;
-// A language server can take a while to start. Until it does, a file reports no symbols.
-const RETRY_DELAYS = [1000, 2000, 4000, 8000, 15000, 30000];
 const EXPANDED_KINDS = new Set(["Module", "Namespace", "Package", "Class", "Interface", "Struct", "Enum", "Object"]);
 
 export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposable {
@@ -14,13 +13,12 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
   private readonly view: vscode.TreeView<MapNode>;
   private readonly subscriptions: vscode.Disposable[] = [];
   private document: vscode.TextDocument | undefined;
-  private symbols: MapSymbol[] = [];
   private nodes: MapNode[] = [];
   private filter = "";
-  private request = 0;
-  private timer: NodeJS.Timeout | undefined;
+  private following = false;
+  private followAgain = false;
 
-  constructor() {
+  constructor(private readonly source: SymbolSource, private readonly marks: Marks) {
     this.view = vscode.window.createTreeView("codeNotesMap.map", { treeDataProvider: this, showCollapseAll: true });
     this.subscriptions.push(
       this.changed,
@@ -28,15 +26,14 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
       this.view.onDidChangeVisibility(this.onVisibilityChanged, this),
       vscode.window.onDidChangeActiveTextEditor(this.onEditorChanged, this),
       vscode.window.onDidChangeTextEditorSelection(this.onSelectionChanged, this),
-      vscode.workspace.onDidChangeTextDocument(this.onDocumentChanged, this),
+      source.onDidChange(this.onSymbolsChanged, this),
+      marks.onDidChange(this.onMarksChanged, this),
       vscode.workspace.onDidChangeConfiguration(this.onConfigurationChanged, this)
     );
     this.onEditorChanged(vscode.window.activeTextEditor);
   }
 
   dispose(): void {
-    clearTimeout(this.timer);
-    this.request++;
     for (const subscription of this.subscriptions) {
       subscription.dispose();
     }
@@ -57,7 +54,9 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     item.id = (this.filter ? "filtered:" : "") + this.document?.uri.toString() + "|" + node.id;
     item.description = symbol.detail;
     item.tooltip = [symbol.kind, symbol.name, symbol.detail].join(" ").trim() + "\nLine " + (symbol.nameRange.start.line + 1);
-    item.iconPath = symbolIcon(symbol.kind);
+    const color = this.document && this.marks.memberColor(this.document, node);
+    item.iconPath = symbolIcon(symbol.kind, color);
+    item.resourceUri = color && labelUri(color);
     item.command = { command: "codeNotesMap.goTo", title: "Go to Member", arguments: [node] };
     return item;
   }
@@ -93,15 +92,22 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     return this.filter;
   }
 
-  async refresh(): Promise<void> {
-    clearTimeout(this.timer);
-    await this.load(0);
+  currentDocument(): vscode.TextDocument | undefined {
+    return this.document;
   }
 
-  private onVisibilityChanged(event: vscode.TreeViewVisibilityChangeEvent): void {
-    if (event.visible) {
-      void this.refresh();
+  async refresh(): Promise<void> {
+    if (this.document) {
+      await this.source.reload(this.document);
     }
+  }
+
+  private onVisibilityChanged(): void {
+    this.watchSymbols();
+  }
+
+  private watchSymbols(): void {
+    this.source.want("map", this.document && this.view.visible ? [this.document] : []);
   }
 
   private onEditorChanged(editor: vscode.TextEditor | undefined): void {
@@ -114,16 +120,20 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
       return;
     }
     this.document = editor?.document;
-    this.symbols = [];
+    this.watchSymbols();
     this.rebuild();
-    void this.refresh();
   }
 
-  private onDocumentChanged(event: vscode.TextDocumentChangeEvent): void {
-    if (event.document !== this.document || event.contentChanges.length === 0) {
-      return;
+  private onSymbolsChanged(document: vscode.TextDocument): void {
+    if (document === this.document) {
+      this.rebuild();
     }
-    this.schedule(UPDATE_DELAY, 0);
+  }
+
+  private onMarksChanged(document: vscode.TextDocument): void {
+    if (document === this.document) {
+      this.changed.fire();
+    }
   }
 
   private onSelectionChanged(event: vscode.TextEditorSelectionChangeEvent): void {
@@ -138,30 +148,8 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     }
   }
 
-  private schedule(delay: number, attempt: number): void {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(this.load.bind(this, attempt), delay);
-  }
-
-  private async load(attempt: number): Promise<void> {
-    const request = ++this.request;
-    const document = this.document;
-    if (!document || !this.view.visible) {
-      return;
-    }
-    const symbols = await readSymbols(document.uri);
-    if (request !== this.request) {
-      return;
-    }
-    this.symbols = symbols;
-    this.rebuild();
-    if (symbols.length === 0 && document.getText().trim() !== "" && attempt < RETRY_DELAYS.length) {
-      this.schedule(RETRY_DELAYS[attempt], attempt + 1);
-    }
-  }
-
   private rebuild(): void {
-    this.nodes = buildMap(this.symbols, sortOrder(), this.filter);
+    this.nodes = buildMap(this.document ? this.source.symbols(this.document) : [], sortOrder(), this.filter);
     this.view.message = this.message();
     this.changed.fire();
     void this.followCursor();
@@ -171,7 +159,7 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     if (!this.document) {
       return "Open a file to see its map.";
     }
-    if (this.symbols.length === 0) {
+    if (this.source.symbols(this.document).length === 0) {
       return "No classes or methods found. The map needs a language extension for this file type, such as C# for .cs files.";
     }
     if (this.filter) {
@@ -181,11 +169,25 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
   }
 
   private async followCursor(): Promise<void> {
+    // One at a time, so a slow selection can't land after a newer one.
+    this.followAgain = true;
+    if (this.following) {
+      return;
+    }
+    this.following = true;
+    while (this.followAgain) {
+      this.followAgain = false;
+      await this.selectAtCursor();
+    }
+    this.following = false;
+  }
+
+  private async selectAtCursor(): Promise<void> {
     if (!this.view.visible || !this.document || !setting("followCursor", true)) {
       return;
     }
     const editor = findEditor(this.document);
-    const node = editor && findNodeAt(this.nodes, editor.selection.active);
+    const node = editor && findNodeAt(this.nodes, cursorPosition(editor));
     if (!node || this.view.selection[0]?.id === node.id) {
       return;
     }
@@ -230,11 +232,28 @@ function sortOrder(): SortOrder {
   return setting<SortOrder>("sortBy", "position");
 }
 
-function symbolIcon(kind: string): vscode.ThemeIcon {
+function symbolIcon(kind: string, color: ColorName | undefined): vscode.ThemeIcon {
   const words = kind.charAt(0).toLowerCase() + kind.slice(1);
   const dashed = words.replace(/[A-Z]/g, "-$&").toLowerCase();
-  return new vscode.ThemeIcon("symbol-" + dashed, new vscode.ThemeColor(`symbolIcon.${iconColor(words)}Foreground`));
+  const tint = color ? themeColor(color) : new vscode.ThemeColor(`symbolIcon.${iconColor(words)}Foreground`);
+  return new vscode.ThemeIcon("symbol-" + dashed, tint);
 }
+
+const LABEL_SCHEME = "code-notes-map";
+
+function labelUri(color: ColorName): vscode.Uri {
+  return vscode.Uri.from({ scheme: LABEL_SCHEME, path: "/" + color });
+}
+
+/** Colors the text of map rows. VS Code only allows this through file decorations. */
+export const labelColors: vscode.FileDecorationProvider = {
+  provideFileDecoration(uri: vscode.Uri): vscode.FileDecoration | undefined {
+    if (uri.scheme !== LABEL_SCHEME) {
+      return undefined;
+    }
+    return new vscode.FileDecoration(undefined, undefined, themeColor(uri.path.slice(1) as ColorName));
+  }
+};
 
 function iconColor(kind: string): string {
   return kind === "enum" ? "enumerator" : kind === "enumMember" ? "enumeratorMember" : kind;
