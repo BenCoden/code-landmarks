@@ -50,12 +50,12 @@ export function memberDecoration(color: ColorName): vscode.TextEditorDecorationT
   });
 }
 
-/** A line under the text carries the color, so the fill can stay light enough to read code on. */
+/** A line above the text carries the color, so the fill can stay light enough to read code on. Below, it would hide underscores. */
 export function highlightDecoration(color: ColorName): vscode.TextEditorDecorationType {
   return vscode.window.createTextEditorDecorationType({
     borderColor: themeColor(color),
     borderStyle: "solid",
-    borderWidth: "0 0 2px 0",
+    borderWidth: "2px 0 0 0",
     rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
     overviewRulerColor: themeColor(color),
     overviewRulerLane: vscode.OverviewRulerLane.Center,

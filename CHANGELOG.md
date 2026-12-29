@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.12.1
+- Fixed the line of a highlight hiding underscores, as in `_store`. The line is now above the text.
+
 ## 0.12.0
 - Faster on very large files. Moving the cursor and typing in files of 5,000 lines and more take a fraction of the work they did.
 - Code under a highlight is easier to read, above all in dark themes. The fill is lighter, with a line in the full color under the text.
