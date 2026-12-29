@@ -82,6 +82,22 @@ describe("changes", function () {
     assert.strictEqual(changes.snapshot().description, "compared with last commit");
   });
 
+  it("puts a line through the name of a deleted file until it is restored", async function () {
+    const deleted = changes.getTreeItem(changes.find("gone.cs"));
+    assert.strictEqual(deleted.label.replace(/\u0335/g, ""), "gone.cs");
+    assert.strictEqual(deleted.label.length, 2 * "gone.cs".length);
+    assert.strictEqual(deleted.accessibilityInformation.label, "gone.cs, Deleted");
+    assert.strictEqual(changes.getTreeItem(changes.find("renamed.cs")).label, "renamed.cs");
+
+    write("gone.cs", "restored and changed\n");
+    await status();
+    await waitFor(function restored() { return changes.find("gone.cs")?.file.kind === "Changed"; });
+    assert.strictEqual(changes.getTreeItem(changes.find("gone.cs")).label, "gone.cs");
+    fs.rmSync(path.join(root, "gone.cs"));
+    await status();
+    await waitFor(function gone() { return changes.find("gone.cs")?.file.kind === "Deleted"; });
+  });
+
   it("shows the files in folders", async function () {
     await vscode.commands.executeCommand("codeNotesMap.showChangesAsFolders");
     const [folder, , file] = changes.getChildren();

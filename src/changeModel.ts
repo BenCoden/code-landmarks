@@ -152,6 +152,11 @@ export function describeChange(file: ChangedFile, root: string): string {
   return folder ? `${whatChanged(file)} \u00B7 ${folder}` : whatChanged(file);
 }
 
+/** Draws a line through a name. VS Code has no such style for tree rows, so each letter gets a combining line. The longer U+0336 looks like an underline in the Windows font. */
+export function strikeThrough(name: string): string {
+  return Array.from(name, function strike(letter) { return letter + "\u0335"; }).join("");
+}
+
 export function whatChanged(file: ChangedFile): string {
   return file.kind === "Renamed" && nameOf(file.originalPath) !== nameOf(file.path)
     ? "Renamed from " + nameOf(file.originalPath)
