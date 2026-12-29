@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { ChangedFile, ChangedFolder, changedFiles, describeChange, folderBelow, folderOf, groupByFolder, groupByName, nameOf, ReportedChange, SameName, UNTRACKED, whatChanged } from "./changeModel";
+import { ChangedFile, ChangedFolder, changedFiles, describeChange, folderBelow, folderOf, groupByFolder, groupByName, nameOf, ReportedChange, SameName, strikeThrough, UNTRACKED, whatChanged } from "./changeModel";
 import { findEditor } from "./documents";
 import { FileDiffs, ShownDiff } from "./fileDiffs";
 import { BaseVersions, contentOf, NO_FILE } from "./fingerprint";
@@ -193,7 +193,8 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       item.checkboxState = checkbox(row.files);
       return item;
     }
-    const item = new vscode.TreeItem(nameOf(row.file.path), row.file.kind === "Deleted" || row.diff === null
+    const name = nameOf(row.file.path);
+    const item = new vscode.TreeItem(row.file.kind === "Deleted" ? strikeThrough(name) : name, row.file.kind === "Deleted" || row.diff === null
       ? vscode.TreeItemCollapsibleState.None
       : vscode.TreeItemCollapsibleState.Collapsed);
     item.id = row.uri.toString();
@@ -201,6 +202,10 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     const part = this.partReviewed(row);
     item.description = part ? part + " \u00B7 " + change : change;
     item.tooltip = row.uri.fsPath + "\n" + item.description;
+    if (row.file.kind === "Deleted") {
+      // Without the line, which a screen reader could read after every letter.
+      item.accessibilityInformation = { label: name + ", " + item.description };
+    }
     // Gives the row the icon of its file type, and the same colors as in the Explorer.
     item.resourceUri = row.uri;
     item.iconPath = vscode.ThemeIcon.File;

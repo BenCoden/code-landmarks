@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.0
+- Deleted files have a line through their name in the Changes section.
+
 ## 0.12.2
 - Added screenshots to the README, in a dark and a light theme.
 

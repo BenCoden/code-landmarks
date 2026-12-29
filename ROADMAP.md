@@ -78,6 +78,12 @@ Stay quick and readable everywhere.
 - Work with light, dark, and high contrast themes ([#17](https://github.com/BenCoden/code-notes-map/issues/17))
 - Add screenshots to the README ([#18](https://github.com/BenCoden/code-notes-map/issues/18))
 
+### 0.13: Deleted files
+
+See at a glance what is gone.
+
+- Show deleted files with a line through their name ([#56](https://github.com/BenCoden/code-notes-map/issues/56))
+
 ## Next
 
 ### 1.0: Full release
