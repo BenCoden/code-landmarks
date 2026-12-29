@@ -13,6 +13,8 @@ export interface Anchor {
   lines: string[];
   before: string;
   after: string;
+  /** Members only: whether other lines had the same text ("line"), or the same text and neighbors ("place"). Missing before 0.11. */
+  uniqueBy?: "line" | "place" | "nothing";
 }
 
 export function capture(document: string[], range: Range): Anchor {

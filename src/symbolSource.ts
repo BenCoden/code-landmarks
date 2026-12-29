@@ -10,6 +10,8 @@ const RETRY_DELAYS = [1000, 2000, 4000, 8000, 15000, 30000];
 interface Entry {
   document: vscode.TextDocument;
   symbols: MapSymbol[];
+  /** The version of the document the symbols are from. */
+  version: number | undefined;
   request: number;
   timer: NodeJS.Timeout | undefined;
 }
@@ -48,7 +50,7 @@ export class SymbolSource implements vscode.Disposable {
     }
     for (const document of needed) {
       if (!this.entries.has(document)) {
-        const entry: Entry = { document: document, symbols: [], request: 0, timer: undefined };
+        const entry: Entry = { document: document, symbols: [], version: undefined, request: 0, timer: undefined };
         this.entries.set(document, entry);
         void this.load(entry, 0);
       }
@@ -57,6 +59,11 @@ export class SymbolSource implements vscode.Disposable {
 
   symbols(document: vscode.TextDocument): MapSymbol[] {
     return this.entries.get(document)?.symbols ?? [];
+  }
+
+  /** False while an edit is waiting to be read. Until then, places in the code and in the symbols don't agree. */
+  isCurrent(document: vscode.TextDocument): boolean {
+    return this.entries.get(document)?.version === document.version;
   }
 
   async reload(document: vscode.TextDocument): Promise<void> {
@@ -89,6 +96,7 @@ export class SymbolSource implements vscode.Disposable {
     }
     addAttributes(entry.document.languageId, entry.document.getText(), symbols);
     entry.symbols = symbols;
+    entry.version = version;
     this.changed.fire(entry.document);
     if (symbols.length === 0 && entry.document.getText().trim() !== "" && attempt < RETRY_DELAYS.length) {
       this.schedule(entry, RETRY_DELAYS[attempt], attempt + 1);

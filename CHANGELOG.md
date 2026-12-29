@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0
+- Export notes, colors, and highlights to a file, and import them on another machine. Both are in the **...** menu of the Notes section. An import adds to what you have, and asks before it replaces anything.
+- Fixed colors and notes moving to another item with the same name, such as an XML element, when theirs was deleted or when the file changed while it was closed. If their item can't be found, a color is hidden and a note is listed as Unattached.
+
 ## 0.10.0
 - Review a file part by part. Open a file in the Changes section to see its changed lines, each with a checkbox. Click them to go to the code.
 - Select changed lines in the editor or in a diff, right-click, and choose **Mark Lines as Reviewed** or **Mark Lines as Not Reviewed**. Reviewed lines have a check in the margin.

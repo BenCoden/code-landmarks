@@ -26,6 +26,8 @@ Notes, colors, and highlights stay with their code as you edit. If the code of a
 
 Notes, marks, and hidden files are kept on your machine by VS Code, separately for each folder or workspace you open, and your source files are never changed. If you move or rename the folder itself, VS Code treats it as a new one and they don't come along.
 
+To back up your notes, colors, and highlights or move them to another machine, use **Export** and **Import** in the **...** menu of the Notes section. The file has no paths from your machine, only paths inside the repository. It does contain the text of your notes and the lines of code they belong to. What you reviewed and hid in Changes is not part of it.
+
 The map uses the language extension you have installed for the file, such as [C#](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) for `.cs` files or [XML](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-xml) for `.xml` files. C# files with only top-level statements have no map, because the C# extension reports nothing for them.
 
 There are no accounts, license keys, or telemetry.

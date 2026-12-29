@@ -8,6 +8,8 @@ export interface MemberMark {
   node?: MapNode;
   /** Where the member's name is now. Used to recognize it after a rename. */
   nameAt?: Position;
+  /** True when other members had the same name. Then only the place tells which one it is, not the id. */
+  repeats?: boolean;
 }
 
 /** Links marks to members, and follows members renamed since the last call. Returns true when an id changed. */
@@ -15,6 +17,7 @@ export function matchMembers(marks: MemberMark[], nodes: MapNode[]): boolean {
   const byId = new Map<string, MapNode>();
   const byPosition = new Map<string, MapNode>();
   index(nodes, byId, byPosition);
+  const counts = countNames(byId.keys());
   // The id each member had before. Marks that shared a member stay together when it is renamed.
   const taken = new Map<string, string>();
   let renamed = false;
@@ -29,7 +32,7 @@ export function matchMembers(marks: MemberMark[], nodes: MapNode[]): boolean {
     }
   }
   for (const mark of marks) {
-    if (!mark.node && (taken.get(mark.id) ?? mark.id) === mark.id) {
+    if (!mark.node && !mark.repeats && (taken.get(mark.id) ?? mark.id) === mark.id) {
       mark.node = byId.get(mark.id);
       if (mark.node) {
         taken.set(mark.id, mark.id);
@@ -48,14 +51,23 @@ export function matchMembers(marks: MemberMark[], nodes: MapNode[]): boolean {
     }
     if (mark.node) {
       mark.nameAt = mark.node.symbol.nameRange.start;
+      mark.repeats = (counts.get(withoutNumbers(mark.id)) ?? 0) > 1;
     }
   }
   return renamed;
 }
 
 export function shiftMember(mark: MemberMark, change: TextChange): void {
+  if (!mark.nameAt) {
+    return;
+  }
+  const isDeleted = change.text === "" && change.range.end.line > change.range.start.line && comparePositions(mark.nameAt, change.range.start) === 0;
+  if (isDeleted) {
+    mark.nameAt = undefined;
+    return;
+  }
   // An edit that starts exactly at the name is a rename, so the name stays where it is.
-  if (!mark.nameAt || comparePositions(mark.nameAt, change.range.start) <= 0) {
+  if (comparePositions(mark.nameAt, change.range.start) <= 0) {
     return;
   }
   const removed = comparePositions(mark.nameAt, change.range.end) < 0;
@@ -68,6 +80,15 @@ function index(nodes: MapNode[], byId: Map<string, MapNode>, byPosition: Map<str
     byPosition.set(positionKey(node.symbol.nameRange.start), node);
     index(node.children, byId, byPosition);
   }
+}
+
+function countNames(ids: Iterable<string>): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const id of ids) {
+    const name = withoutNumbers(id);
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return counts;
 }
 
 function withoutNumbers(id: string): string {

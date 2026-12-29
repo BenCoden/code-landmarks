@@ -5,6 +5,7 @@ import { canRemember, cursorPosition, isInside, linesOf, toRange } from "./docum
 import { buildMap, findNodeAt, MapNode, Range } from "./mapModel";
 import { MarkStore } from "./markStore";
 import { matchMembers, MemberMark, shiftMember } from "./memberMarks";
+import { anchorMember, locateMember } from "./noteModel";
 import { readSymbols } from "./symbols";
 import { SymbolSource } from "./symbolSource";
 
@@ -19,6 +20,7 @@ interface Highlight {
 
 interface Mark extends MemberMark {
   color: ColorName;
+  anchor?: Anchor;
 }
 
 interface FileMarks {
@@ -66,7 +68,7 @@ export class Marks implements vscode.Disposable {
   }
 
   memberColor(document: vscode.TextDocument, node: MapNode): ColorName | undefined {
-    return this.open.get(document)?.members.find(function matches(mark) { return mark.id === node.id; })?.color;
+    return this.open.get(document)?.members.find(function matches(mark) { return mark.node !== undefined && mark.id === node.id; })?.color;
   }
 
   async colorMember(document: vscode.TextDocument, node: MapNode, color: ColorName | "none"): Promise<void> {
@@ -74,6 +76,9 @@ export class Marks implements vscode.Disposable {
     marks.members = marks.members.filter(function isOther(mark) { return mark.id !== node.id; });
     if (color !== "none") {
       marks.members.push({ id: node.id, color: color, node: node, nameAt: node.symbol.nameRange.start });
+    }
+    if (this.source.isCurrent(document)) {
+      matchMembers(marks.members, this.nodesOf(document));
     }
     await this.save(document, marks);
     this.watchSymbols();
@@ -174,19 +179,34 @@ export class Marks implements vscode.Disposable {
     let marks = this.open.get(document);
     if (!marks) {
       const stored = this.store.read(document.uri);
-      const lines = stored.highlights.length > 0 ? linesOf(document) : [];
+      const lines = linesOf(document);
       const highlights: Highlight[] = [];
       for (const { color, anchor } of stored.highlights) {
         highlights.push({ color: color, anchor: anchor, range: locate(lines, anchor) });
       }
       const members: Mark[] = [];
-      for (const { id, color } of stored.members) {
-        members.push({ id: id, color: color });
+      for (const { id, color, anchor, repeats } of stored.members) {
+        members.push({ id: id, color: color, anchor: anchor, repeats: repeats, nameAt: anchor && locateMember(lines, anchor)?.start });
       }
       marks = { members: members, highlights: highlights, timer: undefined };
       this.open.set(document, marks);
     }
     return marks;
+  }
+
+  /** Reads the saved marks again, after an import. */
+  reload(): void {
+    for (const marks of this.open.values()) {
+      clearTimeout(marks.timer);
+    }
+    this.open.clear();
+    this.onEditorsChanged();
+    for (const document of this.open.keys()) {
+      if (this.source.isCurrent(document)) {
+        this.onSymbolsChanged(document);
+      }
+      this.changed.fire(document);
+    }
   }
 
   private onEditorsChanged(): void {
@@ -214,11 +234,25 @@ export class Marks implements vscode.Disposable {
     if (!marks || marks.members.length === 0) {
       return;
     }
-    const renamed = matchMembers(marks.members, buildMap(this.source.symbols(document), "position", ""));
-    if (renamed && !document.isDirty) {
+    const nodes = this.nodesOf(document);
+    let changed = matchMembers(marks.members, nodes);
+    if (marks.members.some(isLost)) {
+      // Undo, or pasting cut code somewhere else, can bring the member back.
+      const lines = linesOf(document);
+      for (const mark of marks.members.filter(isLost)) {
+        mark.nameAt = mark.anchor && locateMember(lines, mark.anchor)?.start;
+      }
+      changed = matchMembers(marks.members, nodes) || changed;
+    }
+    const isOld = marks.members.some(function hasNoAnchor(mark) { return mark.node !== undefined && !mark.anchor; });
+    if ((changed || isOld) && !document.isDirty) {
       void this.save(document, marks);
     }
     this.refresh(document);
+  }
+
+  private nodesOf(document: vscode.TextDocument): MapNode[] {
+    return buildMap(this.source.symbols(document), "position", "");
   }
 
   private onDocumentChanged(event: vscode.TextDocumentChangeEvent): void {
@@ -291,8 +325,15 @@ export class Marks implements vscode.Disposable {
         highlight.anchor = capture(lines, highlight.range);
       }
     }
+    for (const mark of marks.members) {
+      if (mark.node && mark.nameAt && mark.nameAt.line < lines.length) {
+        mark.anchor = anchorMember(lines, mark.nameAt.line, mark.nameAt.character);
+      }
+    }
     await this.store.write(document.uri, {
-      members: marks.members.map(function toStored(mark) { return { id: mark.id, color: mark.color }; }),
+      members: marks.members.map(function toStored(mark) {
+        return { id: mark.id, color: mark.color, anchor: mark.anchor, repeats: mark.repeats };
+      }),
       highlights: marks.highlights.map(function toStored(item) { return { color: item.color, anchor: item.anchor }; })
     });
   }
@@ -356,6 +397,10 @@ export class Marks implements vscode.Disposable {
     }
     return { members: members, highlights: highlights };
   }
+}
+
+function isLost(mark: Mark): boolean {
+  return mark.node === undefined;
 }
 
 function cutOut(highlights: Highlight[], cut: Range): Highlight[] {

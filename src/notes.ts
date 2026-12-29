@@ -5,7 +5,7 @@ import { COLOR_NAMES, ColorName, noteDecoration } from "./colors";
 import { canRemember, cursorPosition, isInside, linesOf, toRange } from "./documents";
 import { buildMap, findNodeAt, MapNode, Range } from "./mapModel";
 import { matchMembers, MemberMark, shiftMember } from "./memberMarks";
-import { anchorLine, locateLine, Note, NotePlace, PlacedNote } from "./noteModel";
+import { anchorLine, anchorMember, locateLine, locateMember, Note, NotePlace, PlacedNote } from "./noteModel";
 import { hasText, NoteStore } from "./noteStore";
 import { readSymbols } from "./symbols";
 import { SymbolSource } from "./symbolSource";
@@ -234,6 +234,18 @@ export class Notes implements vscode.Disposable {
     this.save();
   }
 
+  /** Every note that has text, for an export. */
+  written(): Note[] {
+    return structuredClone(this.notes.filter(hasText));
+  }
+
+  /** Replaces all notes, after an import. */
+  replaceAll(notes: Note[]): void {
+    this.notes = notes;
+    this.retrack();
+    this.save();
+  }
+
   private add(place: Omit<Note, "id" | "text" | "color">): Note {
     const note: Note = { id: randomUUID(), text: "", color: FIRST_COLOR[place.place], ...place };
     // A note that was started and never written is dropped when the next one starts.
@@ -287,8 +299,9 @@ export class Notes implements vscode.Disposable {
         continue;
       }
       lines ??= linesOf(document);
-      const range = locateLine(lines, note.anchor);
-      const member = note.memberId ? { id: note.memberId, nameAt: range?.start } : undefined;
+      const range = note.memberId ? locateMember(lines, note.anchor) : locateLine(lines, note.anchor);
+      const repeats = known?.member?.repeats ?? note.memberRepeats;
+      const member = note.memberId ? { id: note.memberId, nameAt: range?.start, repeats: repeats } : undefined;
       file.tracked.push({ note: note, member: member, range: member ? undefined : range });
     }
     return this.matchToMembers(document, file);
@@ -301,7 +314,14 @@ export class Notes implements vscode.Disposable {
         members.push(tracked.member);
       }
     }
-    return members.length > 0 && matchMembers(members, this.nodesOf(document));
+    if (members.length === 0 || !this.source.isCurrent(document)) {
+      return false;
+    }
+    const renamed = matchMembers(members, this.nodesOf(document));
+    for (const { note, member } of file.tracked) {
+      note.memberRepeats = member?.node ? member.repeats : note.memberRepeats;
+    }
+    return renamed;
   }
 
   private onEditorsChanged(): void {
@@ -335,7 +355,8 @@ export class Notes implements vscode.Disposable {
       // Look for the line with the member's name, in case the class around it was renamed.
       renamed = this.track(document) || renamed;
     }
-    if (renamed && !document.isDirty) {
+    const isOld = file.tracked.some(function hasOldAnchor({ note, member }) { return member?.node !== undefined && !note.anchor?.uniqueBy; });
+    if ((renamed || isOld) && !document.isDirty) {
       this.rememberPlaces(document, file);
       void this.store.write(this.notes);
     }
@@ -391,11 +412,12 @@ export class Notes implements vscode.Disposable {
     for (const { note, member, range } of file.tracked) {
       const start = member ? member.node && member.nameAt : range?.start;
       if (start && start.line < lines.length) {
-        note.anchor = anchorLine(lines, start.line, start.character);
+        note.anchor = member ? anchorMember(lines, start.line, start.character) : anchorLine(lines, start.line, start.character);
       }
       if (member?.node) {
         note.memberId = member.id;
         note.memberName = member.node.symbol.name;
+        note.memberRepeats = member.repeats;
       }
     }
   }
@@ -461,7 +483,7 @@ function memberPlace(document: vscode.TextDocument, node: MapNode): Pick<Note, "
     uri: document.uri.toString(),
     memberId: node.id,
     memberName: node.symbol.name,
-    anchor: anchorLine(linesOf(document), start.line, start.character)
+    anchor: anchorMember(linesOf(document), start.line, start.character)
   };
 }
 

@@ -63,17 +63,22 @@ Review a long change one part at a time.
 
 - Review changes by line as well as by file and folder ([#45](https://github.com/BenCoden/code-notes-map/issues/45))
 
+### 0.11: Export and import
+
+Keep notes and colors safe, and take them along.
+
+- Export and import notes, colors, and highlights ([#15](https://github.com/BenCoden/code-notes-map/issues/15))
+- Keep colors and notes on the right item when names repeat ([#48](https://github.com/BenCoden/code-notes-map/issues/48))
+
 ## Next
 
 ### 1.0: Full release
 
 Move from pre-release to a full release.
 
-- Export and import notes, colors, and highlights ([#15](https://github.com/BenCoden/code-notes-map/issues/15))
 - Stay fast on very large files ([#16](https://github.com/BenCoden/code-notes-map/issues/16))
 - Work with light, dark, and high contrast themes ([#17](https://github.com/BenCoden/code-notes-map/issues/17))
 - Add screenshots to the README ([#18](https://github.com/BenCoden/code-notes-map/issues/18))
-- Keep colors and notes on the right item when names repeat ([#48](https://github.com/BenCoden/code-notes-map/issues/48))
 
 ### Later
 

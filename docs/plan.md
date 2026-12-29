@@ -59,6 +59,7 @@ Each section can be resized or collapsed. The panel can be dragged to the right 
 | Notes section | Webview, because tree rows can't show multi-line colored cards |
 | Changes section | The API of the Git extension that comes with VS Code, and its diff editor |
 | Editor colors, margin icons | Text editor decorations |
+| Export and import | One JSON file with paths relative to the repository |
 | Storage | VS Code's own storage for the workspace, on your machine |
 
 ### Keeping Notes in Place
@@ -66,7 +67,7 @@ Each section can be resized or collapsed. The panel can be dragged to the right 
 Each note on a member or line stores the member's full name, the line number, and the text of the line and its neighbors.
 
 1. While the file is open, note positions move with your edits.
-2. When a file is reopened, the note is matched by member name first, then by line text.
+2. When a file is reopened, the note is matched by line text and its neighbors, and by member name when no other member has the same name.
 3. If neither matches, the note is kept and listed as **Unattached**. It can be attached again or deleted.
 
 A note is never deleted or moved to a different member by a guess.

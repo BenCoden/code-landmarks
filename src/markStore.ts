@@ -5,6 +5,10 @@ import { ColorName } from "./colors";
 export interface StoredMember {
   id: string;
   color: ColorName;
+  /** The line with the member's name. Missing before 0.11. */
+  anchor?: Anchor;
+  /** True when other members had the same name. */
+  repeats?: boolean;
 }
 
 export interface StoredHighlight {
@@ -35,6 +39,15 @@ export class MarkStore {
       all[uri.toString()] = marks;
     }
     await this.memory.update(KEY, all);
+  }
+
+  /** The marks of every file, by URI. */
+  readAll(): Record<string, StoredMarks> {
+    return this.all();
+  }
+
+  async writeAll(marks: Record<string, StoredMarks>): Promise<void> {
+    await this.memory.update(KEY, marks);
   }
 
   /** Moves the marks of a renamed file, or of every file in a renamed folder. */

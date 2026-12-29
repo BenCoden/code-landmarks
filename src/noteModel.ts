@@ -14,6 +14,8 @@ export interface Note {
   /** The map id and name of the member, for a member note. */
   memberId?: string;
   memberName?: string;
+  /** True when other members had the same name. */
+  memberRepeats?: boolean;
   /** The line of the note, or the line with the member's name. */
   anchor?: Anchor;
 }
@@ -54,6 +56,62 @@ export function locateLine(document: string[], anchor: Anchor): Range | undefine
   return {
     start: { line: line, character: found.start.character + indent },
     end: { line: line, character: found.end.character + indent }
+  };
+}
+
+/** Like anchorLine, for the line with the name of a member. Remembers whether that line can be mistaken for another. */
+export function anchorMember(document: string[], line: number, character: number): Anchor {
+  const anchor = anchorLine(document, line, character);
+  const { same, close } = findCopies(document.map(trimLine), anchor);
+  return { ...anchor, uniqueBy: same.length === 1 ? "line" : close.length === 1 ? "place" : "nothing" };
+}
+
+/** Finds the line of a member again. Returns undefined rather than the line of another member. */
+export function locateMember(document: string[], anchor: Anchor): Range | undefined {
+  if (!anchor.uniqueBy) {
+    return locateLine(document, anchor);
+  }
+  const lines = document.map(trimLine);
+  const { same, close } = findCopies(lines, anchor);
+  const original = anchor.range.start.line;
+  if (anchor.uniqueBy === "line" && same.length === 1) {
+    return rangeOn(document, same[0], anchor);
+  }
+  if (anchor.uniqueBy !== "nothing" && close.length === 1) {
+    return rangeOn(document, close[0], anchor);
+  }
+  if (close.includes(original)) {
+    return rangeOn(document, original, anchor);
+  }
+  // The line itself was edited: look for the one between the same neighbors.
+  const between: number[] = [];
+  for (let line = 1; line + 1 < lines.length; line++) {
+    if (lines[line] !== "" && anchor.before !== "" && lines[line - 1] === anchor.before && lines[line + 1] === anchor.after) {
+      between.push(line);
+    }
+  }
+  return same.length === 0 && between.length === 1 ? rangeOn(document, between[0], anchor) : undefined;
+}
+
+function findCopies(lines: string[], anchor: Anchor): { same: number[]; close: number[] } {
+  const same: number[] = [];
+  const close: number[] = [];
+  for (let line = 0; line < lines.length; line++) {
+    if (lines[line] === anchor.lines[0]) {
+      same.push(line);
+      if ((lines[line - 1] ?? "") === anchor.before && (lines[line + 1] ?? "") === anchor.after) {
+        close.push(line);
+      }
+    }
+  }
+  return { same: same, close: close };
+}
+
+function rangeOn(document: string[], line: number, anchor: Anchor): Range {
+  const indent = indentOf(document[line]);
+  return {
+    start: { line: line, character: anchor.range.start.character + indent },
+    end: { line: line, character: document[line].trimEnd().length }
   };
 }
 

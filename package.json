@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -248,6 +248,16 @@
         "command": "codeNotesMap.markLinesNotReviewed",
         "title": "Mark Lines as Not Reviewed",
         "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.export",
+        "title": "Export Notes, Colors, and Highlights...",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.import",
+        "title": "Import Notes, Colors, and Highlights...",
+        "category": "Code Notes"
       }
     ],
     "menus": {
@@ -341,6 +351,16 @@
           "command": "codeNotesMap.showAllHiddenFiles",
           "when": "view == codeNotesMap.changes && codeNotesMap.hasHiddenFiles",
           "group": "2_changes@2"
+        },
+        {
+          "command": "codeNotesMap.export",
+          "when": "view == codeNotesMap.notes",
+          "group": "2_share@1"
+        },
+        {
+          "command": "codeNotesMap.import",
+          "when": "view == codeNotesMap.notes",
+          "group": "2_share@2"
         }
       ],
       "commandPalette": [
