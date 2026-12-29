@@ -1,12 +1,12 @@
 # Code Notes & Map
 
-See the classes and methods in the open file in a side panel, and jump to any of them. Give members a color, highlight code, and find it all still marked when you reopen the file. Sticky notes are coming next.
+Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights. It is all still there when you reopen the file.
 
 [Install from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=bencoden.code-notes-map)
 
 ## Features
 
-Click the Code Notes icon in the activity bar to open the map.
+Click the Code Notes icon in the activity bar to open the map and your notes.
 
 - **Map**: the types and members in the open file, nested the way the code is, with their parameters and types.
 - **Jump**: click a member to go to it.
@@ -14,14 +14,14 @@ Click the Code Notes icon in the activity bar to open the map.
 - **Sort and filter**: sort by position, name, or kind from the **...** menu, or filter by part of a name.
 - **Colors**: right-click a member in the map, or in the editor, to give it a color. It shows on the map, behind the code, and in the scroll bar.
 - **Highlights**: select code, right-click, and pick a color. To change or remove a highlight, right-click inside it.
+- **Sticky notes**: right-click in the editor and choose **Add Note**, or right-click a member in the map. A note can belong to a member, a line, a file, or the whole project.
+- **Find notes**: **Here** shows the notes for the code at the cursor first. **All** lists every note, with search. Click a note's title to go to its code.
 
-Colors and highlights stay with their code as you edit. They are kept on your machine by VS Code, and your source files are never changed.
+Notes, colors, and highlights stay with their code as you edit. If the code of a note is deleted, the note is kept as Unattached, and **Attach Here** moves it to the cursor.
+
+They are kept on your machine by VS Code, separately for each folder or workspace you open, and your source files are never changed. If you move or rename the folder itself, VS Code treats it as a new one and they don't come along.
 
 The map uses the language extension you have installed for the file, such as [C#](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) for `.cs` files. C# files with only top-level statements have no map, because the C# extension reports nothing for them.
-
-## Coming Next
-
-- **Sticky notes**: pin a note to a member, a line, a file, or the whole project, without changing your source files.
 
 There are no accounts, license keys, or telemetry.
 

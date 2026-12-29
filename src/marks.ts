@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { Anchor, capture, locate, shiftRange, subtract } from "./anchor";
 import { COLOR_NAMES, ColorName, highlightDecoration, isColorName, memberDecoration, pickColor } from "./colors";
+import { canRemember, cursorPosition, isInside, linesOf, toRange } from "./documents";
 import { buildMap, findNodeAt, MapNode, Range } from "./mapModel";
 import { MarkStore } from "./markStore";
 import { matchMembers, MemberMark, shiftMember } from "./memberMarks";
@@ -81,7 +82,7 @@ export class Marks implements vscode.Disposable {
 
   async colorMemberAtCursor(color?: unknown): Promise<void> {
     const editor = vscode.window.activeTextEditor;
-    if (!editor || !canMark(editor.document)) {
+    if (!editor || !canRemember(editor.document)) {
       return;
     }
     const nodes = buildMap(await readSymbols(editor.document.uri), "position", "");
@@ -96,7 +97,7 @@ export class Marks implements vscode.Disposable {
   }
 
   async askMemberColor(document: vscode.TextDocument, node: MapNode, color?: unknown): Promise<void> {
-    if (!canMark(document)) {
+    if (!canRemember(document)) {
       return;
     }
     const picked = isColorName(color) || color === "none" ? color : await pickColor("Color " + node.symbol.name, "No color");
@@ -108,7 +109,7 @@ export class Marks implements vscode.Disposable {
   /** Colors the selection. With no selection, changes or removes the highlight under the cursor. */
   async highlight(color?: unknown): Promise<void> {
     const editor = vscode.window.activeTextEditor;
-    if (!editor || !canMark(editor.document)) {
+    if (!editor || !canRemember(editor.document)) {
       return;
     }
     const document = editor.document;
@@ -357,14 +358,6 @@ export class Marks implements vscode.Disposable {
   }
 }
 
-function canMark(document: vscode.TextDocument): boolean {
-  if (document.isUntitled) {
-    void vscode.window.showInformationMessage("Save the file first, so its colors can be remembered.");
-    return false;
-  }
-  return true;
-}
-
 function cutOut(highlights: Highlight[], cut: Range): Highlight[] {
   const result: Highlight[] = [];
   for (const highlight of highlights) {
@@ -379,27 +372,6 @@ function cutOut(highlights: Highlight[], cut: Range): Highlight[] {
   return result;
 }
 
-function linesOf(document: vscode.TextDocument): string[] {
-  return document.getText().split(/\r\n|\r|\n/);
-}
-
 function toPlain(position: { line: number; character: number }): { line: number; character: number } {
   return { line: position.line, character: position.character };
-}
-
-function toRange(range: Range): vscode.Range {
-  return new vscode.Range(range.start.line, range.start.character, range.end.line, range.end.character);
-}
-
-function isInside(uri: vscode.Uri, folder: vscode.Uri): boolean {
-  return uri.toString() === folder.toString() || uri.toString().startsWith(folder.toString() + "/");
-}
-
-/** Where the cursor is. In the indentation of a line, that is the start of its code. */
-export function cursorPosition(editor: vscode.TextEditor): vscode.Position {
-  const position = editor.selection.active;
-  const line = editor.document.lineAt(position.line);
-  return line.isEmptyOrWhitespace || position.character >= line.firstNonWhitespaceCharacterIndex
-    ? position
-    : position.with(undefined, line.firstNonWhitespaceCharacterIndex);
 }

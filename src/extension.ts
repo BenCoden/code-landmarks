@@ -1,27 +1,50 @@
 import * as vscode from "vscode";
 import { MapNode, SortOrder } from "./mapModel";
-import { labelColors, MapView } from "./mapView";
+import { findEditor, MapView, rowDecorations } from "./mapView";
 import { Marks } from "./marks";
 import { MarkStore } from "./markStore";
+import { Note } from "./noteModel";
+import { Notes } from "./notes";
+import { NoteStore } from "./noteStore";
+import { NotesView } from "./notesView";
 import { SymbolSource } from "./symbolSource";
 
 let map: MapView;
 let marks: Marks;
+let notes: Notes;
+let notesView: NotesView;
 
-export function activate(context: vscode.ExtensionContext): { map: MapView; marks: Marks } {
+interface Parts {
+  map: MapView;
+  marks: Marks;
+  notes: Notes;
+  notesView: NotesView;
+}
+
+export function activate(context: vscode.ExtensionContext): Parts {
   const memory = vscode.workspace.workspaceFolders ? context.workspaceState : context.globalState;
   const source = new SymbolSource();
   marks = new Marks(new MarkStore(memory), source);
-  map = new MapView(source, marks);
+  notes = new Notes(new NoteStore(memory), source);
+  map = new MapView(source, marks, notes);
+  notesView = new NotesView(context.extensionUri, notes, map, source);
   context.subscriptions.push(
     source,
     marks,
+    notes,
     map,
-    vscode.window.registerFileDecorationProvider(labelColors),
+    notesView,
+    vscode.window.registerFileDecorationProvider(rowDecorations),
     vscode.commands.registerCommand("codeNotesMap.colorMember", colorMember),
     vscode.commands.registerCommand("codeNotesMap.colorMemberAtCursor", marks.colorMemberAtCursor, marks),
     vscode.commands.registerCommand("codeNotesMap.highlight", marks.highlight, marks),
     vscode.commands.registerCommand("codeNotesMap.clearFile", marks.clearFile, marks),
+    vscode.commands.registerCommand("codeNotesMap.addNote", addNote),
+    vscode.commands.registerCommand("codeNotesMap.addNoteToRow", addNoteToRow),
+    vscode.commands.registerCommand("codeNotesMap.addNoteToMember", addNoteToMember),
+    vscode.commands.registerCommand("codeNotesMap.addNoteToLine", addNoteToLine),
+    vscode.commands.registerCommand("codeNotesMap.addNoteToFile", addNoteToFile),
+    vscode.commands.registerCommand("codeNotesMap.addNoteToProject", addNoteToProject),
     vscode.commands.registerCommand("codeNotesMap.goTo", map.goTo, map),
     vscode.commands.registerCommand("codeNotesMap.refresh", map.refresh, map),
     vscode.commands.registerCommand("codeNotesMap.filter", showFilter),
@@ -30,13 +53,66 @@ export function activate(context: vscode.ExtensionContext): { map: MapView; mark
     vscode.commands.registerCommand("codeNotesMap.sortByName", sortByName),
     vscode.commands.registerCommand("codeNotesMap.sortByKind", sortByKind)
   );
-  return { map: map, marks: marks };
+  return { map: map, marks: marks, notes: notes, notesView: notesView };
 }
 
 async function colorMember(node: MapNode, color?: unknown): Promise<void> {
   const document = map.currentDocument();
   if (document) {
     await marks.askMemberColor(document, node, color);
+  }
+}
+
+async function addNote(): Promise<void> {
+  const items = [
+    { label: "This Member", command: "codeNotesMap.addNoteToMember" },
+    { label: "This Line", command: "codeNotesMap.addNoteToLine" },
+    { label: "This File", command: "codeNotesMap.addNoteToFile" },
+    { label: "Project", command: "codeNotesMap.addNoteToProject" }
+  ];
+  const picked = await vscode.window.showQuickPick(items, { title: "Add Note", placeHolder: "What is the note about?" });
+  if (picked) {
+    await vscode.commands.executeCommand(picked.command);
+  }
+}
+
+async function addNoteToRow(node: MapNode): Promise<void> {
+  const document = map.currentDocument();
+  await editNew(document && notes.addToMember(document, node));
+}
+
+async function addNoteToMember(): Promise<void> {
+  const editor = currentEditor();
+  const node = editor && await notes.memberAtCursor(editor);
+  await editNew(node && notes.addToMember(editor.document, node));
+}
+
+async function addNoteToLine(): Promise<void> {
+  const editor = currentEditor();
+  await editNew(editor && notes.addToLine(editor.document, editor.selection.active.line));
+}
+
+async function addNoteToFile(): Promise<void> {
+  const editor = currentEditor();
+  await editNew(editor && notes.addToFile(editor.document));
+}
+
+async function addNoteToProject(): Promise<void> {
+  await editNew(notes.addToProject());
+}
+
+function currentEditor(): vscode.TextEditor | undefined {
+  const document = map.currentDocument();
+  const editor = document && findEditor(document);
+  if (!editor) {
+    void vscode.window.showInformationMessage("Open a file first.");
+  }
+  return editor;
+}
+
+async function editNew(note: Note | undefined): Promise<void> {
+  if (note) {
+    await notesView.edit(note.id);
   }
 }
 

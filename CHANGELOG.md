@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+- Added sticky notes. Pin a note to a class, method, or other member, to a line, to a file, or to the whole project.
+- Notes show under the map, starting with those for the code at the cursor. The All tab lists every note, with search.
+- Lines with notes have a marker in the editor margin, and their members have one on the map. Hover over the line to read the note.
+- Notes follow their code through edits, renames, and moves. If the code is deleted, the note is kept as Unattached.
+
 ## 0.2.0
 - Give a class, method, or other member a color. It shows on the map, behind the code, and in the scroll bar.
 - Highlight selected code in yellow, green, cyan, pink, or purple.

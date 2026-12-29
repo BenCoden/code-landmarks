@@ -22,8 +22,6 @@ Make the important code stand out.
 - Highlight selected code ([#13](https://github.com/BenCoden/code-notes-map/issues/13))
 - Keep colors and highlights after reopening ([#14](https://github.com/BenCoden/code-notes-map/issues/14))
 
-## Next
-
 ### 0.3: Sticky notes
 
 Pin notes to code and read them under the map.
@@ -34,6 +32,8 @@ Pin notes to code and read them under the map.
 - Keep notes attached as code changes ([#9](https://github.com/BenCoden/code-notes-map/issues/9))
 - Mark notes in the editor and on the map ([#10](https://github.com/BenCoden/code-notes-map/issues/10))
 - Find any note in the project ([#11](https://github.com/BenCoden/code-notes-map/issues/11))
+
+## Next
 
 ### 1.0: Full release
 

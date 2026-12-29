@@ -13,7 +13,7 @@ function nodes(...symbols: MapSymbol[]): MapNode[] {
 
 function marksFor(name: string, from: MapNode[]): MemberMark[] {
   const node = from.find(function matches(n) { return n.symbol.name === name; });
-  const marks: MemberMark[] = [{ id: node!.id, color: "yellow" }];
+  const marks: MemberMark[] = [{ id: node!.id }];
   matchMembers(marks, from);
   return marks;
 }
@@ -59,5 +59,12 @@ describe("memberMarks", function () {
     matchMembers(marks, nodes(method("Cancel", 5)));
     assert.strictEqual(marks[0].node, undefined);
     assert.strictEqual(marks[1].node?.symbol.name, "Cancel");
+  });
+
+  it("keeps marks on the same member together when it is renamed", function () {
+    const before = nodes(method("Submit", 5));
+    const marks = [...marksFor("Submit", before), ...marksFor("Submit", before)];
+    matchMembers(marks, nodes(method("Send", 5)));
+    assert.deepStrictEqual(marks.map(nameOf), ["Send", "Send"]);
   });
 });
