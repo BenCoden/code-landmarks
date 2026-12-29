@@ -17,10 +17,12 @@ Click the Code Notes icon in the activity bar to open the map and your notes.
 - **Sticky notes**: right-click in the editor and choose **Add Note**, or right-click a member in the map. A note can belong to a member, a line, a file, or the whole project.
 - **Find notes**: **Here** shows the notes for the code at the cursor first. **All** lists every note, with search. Click a note's title to go to its code.
 - **Changes**: the files changed in Git that still exist. Click one to open it, or click the diff button on its row to see what changed. The branch button at the top switches between changes since the last commit and everything on your branch compared with the main branch. The button next to it switches between a list and folders. Files in the same folder that share a name, such as `Order.cs` and `Order.xsd`, are grouped.
+- **Review changes**: check a file, or a folder, to mark it as reviewed. If its content changes again, the mark is removed. Committing it keeps the mark. The filter button shows only the files not reviewed yet.
+- **Hide files**: hide files or folders you don't need to review with the button on their row. They stay hidden on every branch, even when they change again. The eye button at the top shows them again.
 
 Notes, colors, and highlights stay with their code as you edit. If the code of a note is deleted, the note is kept as Unattached, and **Attach Here** moves it to the cursor.
 
-They are kept on your machine by VS Code, separately for each folder or workspace you open, and your source files are never changed. If you move or rename the folder itself, VS Code treats it as a new one and they don't come along.
+Notes, marks, and hidden files are kept on your machine by VS Code, separately for each folder or workspace you open, and your source files are never changed. If you move or rename the folder itself, VS Code treats it as a new one and they don't come along.
 
 The map uses the language extension you have installed for the file, such as [C#](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) for `.cs` files. C# files with only top-level statements have no map, because the C# extension reports nothing for them.
 

@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -192,6 +192,35 @@
         "title": "Show Changes as a List",
         "category": "Code Notes",
         "icon": "$(list-flat)"
+      },
+      {
+        "command": "codeNotesMap.hideFile",
+        "title": "Hide from Changes",
+        "category": "Code Notes",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "codeNotesMap.showHiddenFiles",
+        "title": "Show Hidden Files...",
+        "category": "Code Notes",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "codeNotesMap.showAllHiddenFiles",
+        "title": "Show All Hidden Files",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.showOnlyUnreviewed",
+        "title": "Show Only Files Not Reviewed",
+        "category": "Code Notes",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "codeNotesMap.showReviewed",
+        "title": "Show Reviewed Files Too",
+        "category": "Code Notes",
+        "icon": "$(filter-filled)"
       }
     ],
     "menus": {
@@ -244,7 +273,7 @@
         {
           "command": "codeNotesMap.refreshChanges",
           "when": "view == codeNotesMap.changes",
-          "group": "navigation@3"
+          "group": "2_changes@1"
         },
         {
           "command": "codeNotesMap.showChangesAsFolders",
@@ -255,6 +284,26 @@
           "command": "codeNotesMap.showChangesAsList",
           "when": "view == codeNotesMap.changes && config.codeNotesMap.changesLayout == folders",
           "group": "navigation@2"
+        },
+        {
+          "command": "codeNotesMap.showOnlyUnreviewed",
+          "when": "view == codeNotesMap.changes && !codeNotesMap.onlyUnreviewed",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeNotesMap.showReviewed",
+          "when": "view == codeNotesMap.changes && codeNotesMap.onlyUnreviewed",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeNotesMap.showHiddenFiles",
+          "when": "view == codeNotesMap.changes && codeNotesMap.hasHiddenFiles",
+          "group": "navigation@4"
+        },
+        {
+          "command": "codeNotesMap.showAllHiddenFiles",
+          "when": "view == codeNotesMap.changes && codeNotesMap.hasHiddenFiles",
+          "group": "2_changes@2"
         }
       ],
       "commandPalette": [
@@ -277,6 +326,18 @@
         {
           "command": "codeNotesMap.openDiff",
           "when": "false"
+        },
+        {
+          "command": "codeNotesMap.hideFile",
+          "when": "false"
+        },
+        {
+          "command": "codeNotesMap.showHiddenFiles",
+          "when": "codeNotesMap.hasHiddenFiles"
+        },
+        {
+          "command": "codeNotesMap.showAllHiddenFiles",
+          "when": "codeNotesMap.hasHiddenFiles"
         }
       ],
       "view/item/context": [
@@ -293,12 +354,22 @@
         {
           "command": "codeNotesMap.openDiff",
           "when": "view == codeNotesMap.changes && viewItem == changedFile",
-          "group": "inline"
+          "group": "inline@1"
         },
         {
           "command": "codeNotesMap.openDiff",
           "when": "view == codeNotesMap.changes && viewItem == changedFile",
           "group": "1_open@1"
+        },
+        {
+          "command": "codeNotesMap.hideFile",
+          "when": "view == codeNotesMap.changes && viewItem =~ /^changed/",
+          "group": "inline@2"
+        },
+        {
+          "command": "codeNotesMap.hideFile",
+          "when": "view == codeNotesMap.changes && viewItem =~ /^changed/",
+          "group": "2_hide@1"
         }
       ],
       "editor/context": [
