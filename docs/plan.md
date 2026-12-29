@@ -90,7 +90,7 @@ No account, no network calls, and no telemetry.
 |---|---|
 | Where are notes stored? | On your machine only. Sharing them through a file in the repository comes later. |
 | Which notes show first? | Notes for the current member, then the file, then the project. |
-| Which release has notes? | 0.2, right after the map, because notes attach to map members. |
+| What is in the first release? | The map, colored members, saved highlights, and sticky notes together. |
 
 ## Releases
 

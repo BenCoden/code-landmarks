@@ -4,9 +4,11 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-lan
 
 ## Next
 
-### 0.1: Code map
+### 0.1: First version
 
-See the structure of the open file and jump around it.
+The first release has all four parts. They are built in this order.
+
+**Code map**
 
 - Show the members of the open file in a side panel ([#1](https://github.com/BenCoden/code-landmarks/issues/1))
 - Jump to a member by clicking it ([#2](https://github.com/BenCoden/code-landmarks/issues/2))
@@ -14,9 +16,13 @@ See the structure of the open file and jump around it.
 - Sort and filter the map ([#4](https://github.com/BenCoden/code-landmarks/issues/4))
 - Check the map against real C# files ([#5](https://github.com/BenCoden/code-landmarks/issues/5))
 
-### 0.2: Sticky notes
+**Colored members and saved highlights**
 
-Pin notes to code and read them under the map.
+- Give a member a color ([#12](https://github.com/BenCoden/code-landmarks/issues/12))
+- Highlight selected code ([#13](https://github.com/BenCoden/code-landmarks/issues/13))
+- Keep colors and highlights after reopening ([#14](https://github.com/BenCoden/code-landmarks/issues/14))
+
+**Sticky notes**
 
 - Add a note to a member or line ([#6](https://github.com/BenCoden/code-landmarks/issues/6))
 - Add notes to a file or the whole project ([#7](https://github.com/BenCoden/code-landmarks/issues/7))
@@ -24,14 +30,6 @@ Pin notes to code and read them under the map.
 - Keep notes attached as code changes ([#9](https://github.com/BenCoden/code-landmarks/issues/9))
 - Mark notes in the editor and on the map ([#10](https://github.com/BenCoden/code-landmarks/issues/10))
 - Find any note in the project ([#11](https://github.com/BenCoden/code-landmarks/issues/11))
-
-### 0.3: Colors and highlights
-
-Make the important code stand out.
-
-- Give a member a color ([#12](https://github.com/BenCoden/code-landmarks/issues/12))
-- Highlight selected code ([#13](https://github.com/BenCoden/code-landmarks/issues/13))
-- Keep colors and highlights after reopening ([#14](https://github.com/BenCoden/code-landmarks/issues/14))
 
 ### 1.0: Full release
 
