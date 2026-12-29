@@ -21,7 +21,7 @@ The extension gets one icon in the activity bar, labeled Code Notes. The panel h
 
 - **Map** (top): classes, methods, properties, and fields in the open file, nested the way the code is.
 - **Notes** (middle): sticky notes for the member under the cursor, the open file, and the project.
-- **Changes** (bottom): files changed in Git that still exist, to go through and mark as reviewed. The mockup is from before this was added.
+- **Changes** (bottom): files changed in Git, to go through and mark as reviewed. The mockup is from before this was added.
 
 Each section can be resized or collapsed. The panel can be dragged to the right side of the window.
 

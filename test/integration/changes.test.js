@@ -72,24 +72,24 @@ describe("changes", function () {
     await waitFor(function clean() { return changes.snapshot().message === "No changed files."; });
   });
 
-  it("lists the changed files that still exist", async function () {
+  it("lists the changed files", async function () {
     write("src/kept.cs", "two\n");
     write("new.cs", "x\n");
     fs.rmSync(path.join(root, "gone.cs"));
     git("mv", "src/old.cs", "src/renamed.cs");
     await status();
-    await waitFor(shows("new.cs | New", "kept.cs | Changed \u00B7 src", "renamed.cs | Renamed from old.cs \u00B7 src"));
+    await waitFor(shows("gone.cs | Deleted", "new.cs | New", "kept.cs | Changed \u00B7 src", "renamed.cs | Renamed from old.cs \u00B7 src"));
     assert.strictEqual(changes.snapshot().description, "compared with last commit");
   });
 
   it("shows the files in folders", async function () {
     await vscode.commands.executeCommand("codeNotesMap.showChangesAsFolders");
-    const [folder, file] = changes.getChildren();
+    const [folder, , file] = changes.getChildren();
     assert.strictEqual(changes.getTreeItem(folder).label, "src");
     assert.strictEqual(changes.getTreeItem(file).label, "new.cs");
     assert.deepStrictEqual(changes.getChildren(folder).map(function text(row) { return changes.getTreeItem(row).description; }), ["Changed", "Renamed from old.cs"]);
     await vscode.commands.executeCommand("codeNotesMap.showChangesAsList");
-    assert.strictEqual(changes.getChildren().length, 3);
+    assert.strictEqual(changes.getChildren().length, 4);
   });
 
   it("groups files with the same name", async function () {
@@ -104,8 +104,8 @@ describe("changes", function () {
     await waitFor(function gone() { return !changes.find("kept.xsd"); });
   });
 
-  it("opens the diff of changed, renamed, and new files", async function () {
-    for (const [name, before] of [["kept.cs", "one\n"], ["renamed.cs", "a file that"], ["new.cs", ""]]) {
+  it("opens the diff of changed, renamed, new, and deleted files", async function () {
+    for (const [name, before] of [["kept.cs", "one\n"], ["renamed.cs", "a file that"], ["new.cs", ""], ["gone.cs", "x\n"]]) {
       await vscode.commands.executeCommand("codeNotesMap.openDiff", changes.find(name));
       await waitFor(function opened() { return diffTab()?.label === name + " (last commit \u2194 now)"; });
       const document = await vscode.workspace.openTextDocument(diffTab().input.original);
@@ -114,8 +114,8 @@ describe("changes", function () {
   });
 
   it("marks files as reviewed until their content changes", async function () {
-    await changes.setReviewed([changes.find("kept.cs"), changes.find("renamed.cs")], true);
-    assert.strictEqual(changes.snapshot().message, "2 of 3 reviewed");
+    await changes.setReviewed([changes.find("kept.cs"), changes.find("renamed.cs"), changes.find("gone.cs")], true);
+    assert.strictEqual(changes.snapshot().message, "3 of 4 reviewed");
     changes.showOnlyUnreviewed(true);
     assert.deepStrictEqual(changes.getChildren(), [changes.find("new.cs")]);
     changes.showOnlyUnreviewed(false);
@@ -131,7 +131,7 @@ describe("changes", function () {
     write("src/kept.cs", "two\n");
     await changes.refresh();
     assert.strictEqual(changes.find("kept.cs").reviewed, false, "a removed mark does not come back");
-    assert.strictEqual(changes.snapshot().message, "1 of 3 reviewed");
+    assert.strictEqual(changes.snapshot().message, "2 of 4 reviewed");
   });
 
   it("marks every file in a folder", async function () {
@@ -139,29 +139,30 @@ describe("changes", function () {
     const folder = changes.getChildren()[0];
     assert.strictEqual(changes.getTreeItem(folder).checkboxState.state, vscode.TreeItemCheckboxState.Unchecked);
     changes.onChecked({ items: [[folder, vscode.TreeItemCheckboxState.Checked]] });
-    await waitFor(function all() { return changes.snapshot().message === "2 of 3 reviewed"; });
+    await waitFor(function all() { return changes.snapshot().message === "3 of 4 reviewed"; });
     assert.strictEqual(changes.getTreeItem(changes.getChildren()[0]).checkboxState.state, vscode.TreeItemCheckboxState.Checked);
   });
 
   it("hides files and folders until they are shown again", async function () {
     await vscode.commands.executeCommand("codeNotesMap.hideFile", changes.getChildren()[0]);
-    assert.strictEqual(changes.snapshot().message, "0 of 1 reviewed, 2 hidden");
+    assert.strictEqual(changes.snapshot().message, "1 of 2 reviewed, 2 hidden");
     await vscode.commands.executeCommand("codeNotesMap.hideFile", changes.find("new.cs"));
-    assert.strictEqual(changes.snapshot().message, "All 3 changed files are hidden.");
+    await vscode.commands.executeCommand("codeNotesMap.hideFile", changes.find("gone.cs"));
+    assert.strictEqual(changes.snapshot().message, "All 4 changed files are hidden.");
     write("src/another.cs", "x\n");
     await status();
     await changes.refresh();
-    assert.strictEqual(changes.snapshot().message, "All 4 changed files are hidden.");
+    assert.strictEqual(changes.snapshot().message, "All 5 changed files are hidden.");
     fs.rmSync(path.join(root, "src/another.cs"));
     await status();
     await vscode.commands.executeCommand("codeNotesMap.showAllHiddenFiles");
-    assert.strictEqual(changes.snapshot().message, "2 of 3 reviewed");
+    assert.strictEqual(changes.snapshot().message, "3 of 4 reviewed");
     await vscode.commands.executeCommand("codeNotesMap.showChangesAsList");
   });
 
   it("compares with the main branch", async function () {
     await vscode.commands.executeCommand("codeNotesMap.compareWithMainBranch");
-    await waitFor(shows("committed.cs | New", "new.cs | New", "kept.cs | Changed \u00B7 src", "renamed.cs | Renamed from old.cs \u00B7 src"));
+    await waitFor(shows("committed.cs | New", "gone.cs | Deleted", "new.cs | New", "kept.cs | Changed \u00B7 src", "renamed.cs | Renamed from old.cs \u00B7 src"));
     assert.strictEqual(changes.snapshot().description, "compared with main");
     // The whole change of kept.cs is the one that was reviewed, so the mark stays after a commit too.
     assert.strictEqual(changes.find("kept.cs").reviewed, true);

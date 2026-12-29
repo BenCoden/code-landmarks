@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import * as vscode from "vscode";
 import { GitRepository } from "./gitApi";
 
-/** What a file is compared with when it didn't exist before. */
+/** Stands for the version of a file that doesn't exist: a new file before, or a deleted file now. */
 export const NO_FILE = "none";
 
 /** Changes when the content of a file changes. Undefined when the file can't be read. */

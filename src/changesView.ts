@@ -37,7 +37,7 @@ type FolderRow = ChangedFolder<FileRow>;
 type NameRow = SameName<FileRow>;
 type Row = RepositoryRow | FolderRow | NameRow | FileRow;
 
-/** The Changes section: files changed in Git that still exist, to go through and mark as reviewed. */
+/** The Changes section: files changed in Git, to go through and mark as reviewed. */
 export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDocumentContentProvider, vscode.Disposable {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
@@ -81,7 +81,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     }
   }
 
-  /** The other side of the diff of a new file. */
+  /** The other side of the diff of a new or deleted file. */
   provideTextDocumentContent(): string {
     return "";
   }
@@ -137,7 +137,9 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     item.iconPath = vscode.ThemeIcon.File;
     item.contextValue = "changedFile";
     item.checkboxState = checkbox([row]);
-    item.command = { command: "vscode.open", title: "Open File", arguments: [row.uri] };
+    item.command = row.file.kind === "Deleted"
+      ? { command: "codeNotesMap.openDiff", title: "Open Diff", arguments: [row] }
+      : { command: "vscode.open", title: "Open File", arguments: [row.uri] };
     return item;
   }
 
@@ -146,8 +148,9 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     const original = row.uri.with({ path: row.file.originalPath });
     const before = commit && this.git && row.file.kind !== "New"
       ? this.git.toGitUri(original, commit)
-      : vscode.Uri.from({ scheme: EMPTY_SCHEME, path: row.uri.path });
-    await vscode.commands.executeCommand("vscode.diff", before, row.uri, `${nameOf(row.file.path)} (${label} \u2194 now)`);
+      : emptyFile(row.uri);
+    const after = row.file.kind === "Deleted" ? emptyFile(row.uri) : row.uri;
+    await vscode.commands.executeCommand("vscode.diff", before, after, `${nameOf(row.file.path)} (${label} \u2194 now)`);
   }
 
   /** Marks files as reviewed, or not. A folder or group stands for the files in it. */
@@ -161,7 +164,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
         row.reviewed = false;
         continue;
       }
-      const [content, base] = await Promise.all([contentOf(row.uri), this.baseOf(row)]);
+      const [content, base] = await Promise.all([contentNow(row), this.baseOf(row)]);
       if (content && base) {
         addReview(state, pathIn(row), content, base);
         row.reviewed = true;
@@ -260,7 +263,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       if (!review) {
         continue;
       }
-      const content = await contentOf(row.uri);
+      const content = await contentNow(row);
       row.reviewed = isReviewed(review, content, await this.baseOf(row));
       // The file can be reviewed again while this waits.
       if (review.content !== content && reviewed[pathIn(row)] === review) {
@@ -436,6 +439,14 @@ function groupList(files: FileRow[]): Row[] {
 
 function hasFiles(row: RepositoryRow): boolean {
   return row.files.length + row.hidden > 0;
+}
+
+function emptyFile(uri: vscode.Uri): vscode.Uri {
+  return vscode.Uri.from({ scheme: EMPTY_SCHEME, path: uri.path });
+}
+
+async function contentNow(row: FileRow): Promise<string | undefined> {
+  return row.file.kind === "Deleted" ? NO_FILE : contentOf(row.uri);
 }
 
 function isUnreviewed(row: FileRow): boolean {
