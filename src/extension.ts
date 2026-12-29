@@ -1,6 +1,8 @@
 import * as vscode from "vscode";
 import { ChangesView } from "./changesView";
+import { isColorName, pickColor } from "./colors";
 import { findEditor } from "./documents";
+import { FileColors } from "./fileColors";
 import { MapNode } from "./mapModel";
 import { MapView, rowDecorations } from "./mapView";
 import { Marks } from "./marks";
@@ -19,6 +21,7 @@ let marks: Marks;
 let notes: Notes;
 let notesView: NotesView;
 let changes: ChangesView;
+let fileColors: FileColors;
 
 interface Parts {
   map: MapView;
@@ -26,6 +29,7 @@ interface Parts {
   notes: Notes;
   notesView: NotesView;
   changes: ChangesView;
+  fileColors: FileColors;
 }
 
 export function activate(context: vscode.ExtensionContext): Parts {
@@ -37,7 +41,8 @@ export function activate(context: vscode.ExtensionContext): Parts {
   map = new MapView(source, marks, notes);
   notesView = new NotesView(context.extensionUri, notes, map, source);
   changes = new ChangesView(new ReviewStore(memory));
-  const sharing = new Sharing(notes, marks, markStore);
+  fileColors = new FileColors(memory);
+  const sharing = new Sharing(notes, marks, markStore, fileColors);
   const reviewEditor = new ReviewEditor(changes);
   context.subscriptions.push(
     source,
@@ -47,11 +52,14 @@ export function activate(context: vscode.ExtensionContext): Parts {
     notesView,
     changes,
     reviewEditor,
+    fileColors,
+    changes.onDidFindRepository(fileColors.showOverGit, fileColors),
     vscode.window.registerFileDecorationProvider(rowDecorations),
     vscode.commands.registerCommand("codeNotesMap.colorMember", colorMember),
     vscode.commands.registerCommand("codeNotesMap.colorMemberAtCursor", marks.colorMemberAtCursor, marks),
     vscode.commands.registerCommand("codeNotesMap.highlight", marks.highlight, marks),
     vscode.commands.registerCommand("codeNotesMap.clearFile", marks.clearFile, marks),
+    vscode.commands.registerCommand("codeNotesMap.colorFile", colorFile),
     vscode.commands.registerCommand("codeNotesMap.addNote", addNote),
     vscode.commands.registerCommand("codeNotesMap.addNoteToRow", addNoteToRow),
     vscode.commands.registerCommand("codeNotesMap.addNoteToMember", addNoteToMember),
@@ -84,7 +92,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.sortByName", sortByName),
     vscode.commands.registerCommand("codeNotesMap.sortByKind", sortByKind)
   );
-  return { map: map, marks: marks, notes: notes, notesView: notesView, changes: changes };
+  return { map: map, marks: marks, notes: notes, notesView: notesView, changes: changes, fileColors: fileColors };
 }
 
 async function colorMember(node: MapNode, color?: unknown): Promise<void> {
@@ -92,6 +100,34 @@ async function colorMember(node: MapNode, color?: unknown): Promise<void> {
   if (document) {
     await marks.askMemberColor(document, node, color);
   }
+}
+
+/** Called with the row under the mouse and all selected rows, in the Explorer or in Changes. */
+async function colorFile(row: unknown, selected?: unknown, color?: unknown): Promise<void> {
+  const uris = urisToColor(row, selected);
+  if (uris.length === 0) {
+    return;
+  }
+  const what = uris.length === 1 ? uris[0].path.split("/").pop() : uris.length + " items";
+  const picked = isColorName(color) || color === "none" ? color : await pickColor("Color " + what, "Remove Color");
+  if (picked) {
+    await fileColors.set(uris, picked);
+  }
+}
+
+/** The selected rows, or only the row under the mouse when it isn't one of them. */
+function urisToColor(row: unknown, selected: unknown): vscode.Uri[] {
+  const clicked = changes.uriOf(row);
+  if (!isUri(clicked)) {
+    return [];
+  }
+  const uris = Array.isArray(selected) ? selected.map(changes.uriOf, changes).filter(isUri) : [];
+  // The Explorer sends the row and the selection as separate objects, so compare their text.
+  return uris.map(String).includes(clicked.toString()) ? uris : [clicked];
+}
+
+function isUri(value: unknown): value is vscode.Uri {
+  return value instanceof vscode.Uri;
 }
 
 async function addNote(): Promise<void> {

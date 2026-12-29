@@ -10,8 +10,8 @@ let document;
 const original = {};
 const shown = [];
 
-function run(command) {
-  return vscode.commands.executeCommand("codeNotesMap." + command);
+function run(command, ...args) {
+  return vscode.commands.executeCommand("codeNotesMap." + command, ...args);
 }
 
 async function waitFor(check) {
@@ -27,7 +27,8 @@ async function waitFor(check) {
 
 function state() {
   const notes = api.notes.written().map(function text(note) { return note.text; }).sort();
-  return { notes: notes, ...api.marks.snapshot(document) };
+  const files = Object.entries(api.fileColors.readAll()).map(function describe([uri, color]) { return color + " " + path.basename(uri); });
+  return { notes: notes, ...api.marks.snapshot(document), files: files };
 }
 
 /** Answers the dialogs, which can't be used in a test. */
@@ -61,6 +62,7 @@ describe("export and import", function () {
     api.notes.setText(api.notes.placed().at(-1).note.id, "about the total");
     await run("addNoteToProject");
     api.notes.setText(api.notes.placed().at(-1).note.id, "about the project");
+    await run("colorFile", document.uri, undefined, "green");
   });
 
   after(async function () {
@@ -68,23 +70,25 @@ describe("export and import", function () {
     fs.rmSync(target.fsPath, { force: true });
     api.notes.replaceAll([]);
     await api.marks.store.writeAll({});
+    await api.fileColors.writeAll({});
     api.marks.reload();
   });
 
-  const EVERYTHING = { notes: ["about the project", "about the total"], members: ["green calculateTotal"], highlights: ["yellow const"] };
+  const EVERYTHING = { notes: ["about the project", "about the total"], members: ["green calculateTotal"], highlights: ["yellow const"], files: ["green orders.ts"] };
 
   it("restores everything from a file with relative paths", async function () {
     await waitFor(function ready() { return JSON.stringify(state()) === JSON.stringify(EVERYTHING); });
     await run("export");
-    assert.strictEqual(shown.pop(), "Exported 4 items.");
+    assert.strictEqual(shown.pop(), "Exported 5 items.");
     const text = fs.readFileSync(target.fsPath, "utf8");
     assert.ok(!text.includes(path.basename(root.fsPath)), "no path of this machine");
     api.notes.replaceAll([]);
     await api.marks.store.writeAll({});
     api.marks.reload();
-    assert.deepStrictEqual(state(), { notes: [], members: [], highlights: [] });
+    await api.fileColors.writeAll({});
+    assert.deepStrictEqual(state(), { notes: [], members: [], highlights: [], files: [] });
     await run("import");
-    assert.strictEqual(shown.pop(), "Added 4 items.");
+    assert.strictEqual(shown.pop(), "Added 5 items.");
     await waitFor(function back() { return JSON.stringify(state()) === JSON.stringify(EVERYTHING); });
     assert.ok(api.notes.placed().every(function isPlaced(item) { return !item.unattached; }));
     await run("import");
@@ -104,6 +108,16 @@ describe("export and import", function () {
     await run("import");
     assert.strictEqual(shown.pop(), "Replaced 1 item.");
     assert.deepStrictEqual(state().notes, ["about the project", "about the total"]);
+  });
+
+  it("asks before replacing the color of a file", async function () {
+    await run("colorFile", document.uri, undefined, "pink");
+    answer("Keep Mine");
+    await run("import");
+    assert.deepStrictEqual(state().files, ["pink orders.ts"]);
+    answer("Replace");
+    await run("import");
+    assert.deepStrictEqual(state().files, ["green orders.ts"]);
   });
 
   it("changes nothing when the file is not an export", async function () {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+- Color files and folders. Right-click one or more of them in the Explorer or in the Changes section and choose **Color File or Folder**. The color shows on the name in the Explorer, on the editor tab, and in Changes.
+- A changed file with a color shows your color in place of the one from Git. The letter from Git, such as M, stays.
+- A folder's color is for the folder only, not for what is in it. Colors follow files and folders you rename or move in VS Code, and are part of Export and Import.
+
 ## 0.13.0
 - Deleted files have a line through their name in the Changes section.
 

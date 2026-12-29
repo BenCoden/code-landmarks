@@ -84,6 +84,12 @@ See at a glance what is gone.
 
 - Show deleted files with a line through their name ([#56](https://github.com/BenCoden/code-notes-map/issues/56))
 
+### 0.14: File colors
+
+Find the files that matter in a long list.
+
+- Color files and folders in the Explorer ([#59](https://github.com/BenCoden/code-notes-map/issues/59))
+
 ## Next
 
 ### 1.0: Full release
@@ -101,4 +107,3 @@ Ideas without a planned version.
 - Show XML comments on the map ([#28](https://github.com/BenCoden/code-notes-map/issues/28))
 - Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
 - Style comments, and show their headings on the map ([#58](https://github.com/BenCoden/code-notes-map/issues/58))
-- Color files and folders in the Explorer ([#59](https://github.com/BenCoden/code-notes-map/issues/59))
