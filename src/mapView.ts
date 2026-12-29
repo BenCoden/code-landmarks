@@ -1,12 +1,11 @@
 import * as vscode from "vscode";
 import { ColorName, isColorName, themeColor } from "./colors";
 import { cursorPosition } from "./documents";
-import { buildMap, findNodeAt, MapNode, SortOrder } from "./mapModel";
+import { buildMap, CONTAINER_KINDS, findNodeAt, MapNode, REGION, SortOrder } from "./mapModel";
 import { Marks } from "./marks";
 import { Notes } from "./notes";
+import { readRegions } from "./regions";
 import { SymbolSource } from "./symbolSource";
-
-const EXPANDED_KINDS = new Set(["Module", "Namespace", "Package", "Class", "Interface", "Struct", "Enum", "Object"]);
 
 export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposable {
   private readonly changed = new vscode.EventEmitter<void>();
@@ -57,13 +56,14 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     // A separate id while filtering keeps matches open without losing the rows you collapsed.
     item.id = (this.filter ? "filtered:" : "") + this.document?.uri.toString() + "|" + node.id;
     item.description = symbol.detail;
+    item.contextValue = symbol.kind === REGION ? "region" : "member";
     const texts = this.noteTexts.get(node.id) ?? [];
     const heading = [symbol.kind, symbol.name, symbol.detail].join(" ").trim() + "\nLine " + (symbol.nameRange.start.line + 1);
     item.tooltip = [heading, ...texts].join("\n\n");
     const color = this.document && this.marks.memberColor(this.document, node);
     item.iconPath = symbolIcon(symbol.kind, color);
     item.resourceUri = color || texts.length > 0 ? rowUri(color, texts.length) : undefined;
-    item.command = { command: "codeNotesMap.goTo", title: "Go to Member", arguments: [node] };
+    item.command = { command: "codeNotesMap.goTo", title: "Go to Code", arguments: [node] };
     return item;
   }
 
@@ -71,7 +71,7 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     if (node.children.length === 0) {
       return vscode.TreeItemCollapsibleState.None;
     }
-    return this.filter || EXPANDED_KINDS.has(node.symbol.kind)
+    return this.filter || node.symbol.kind === REGION || CONTAINER_KINDS.has(node.symbol.kind)
       ? vscode.TreeItemCollapsibleState.Expanded
       : vscode.TreeItemCollapsibleState.Collapsed;
   }
@@ -164,7 +164,11 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
   }
 
   private rebuild(): void {
-    this.nodes = buildMap(this.document ? this.source.symbols(this.document) : [], sortOrder(), this.filter);
+    const symbols = this.document ? this.source.symbols(this.document) : [];
+    // Without members yet, regions alone would look like the whole map.
+    const regions = this.document && symbols.length > 0 ? readRegions(this.document.languageId, this.document.getText()) : [];
+    this.nodes = buildMap(symbols, sortOrder(), this.filter, setting("groupByRegion", true) ? regions : []);
+    void vscode.commands.executeCommand("setContext", "codeNotesMap.hasRegions", regions.length > 0);
     this.readNotes();
     this.view.message = this.message();
     this.changed.fire();
@@ -249,6 +253,9 @@ function sortOrder(): SortOrder {
 }
 
 function symbolIcon(kind: string, color: ColorName | undefined): vscode.ThemeIcon {
+  if (kind === REGION) {
+    return new vscode.ThemeIcon("symbol-numeric");
+  }
   const words = kind.charAt(0).toLowerCase() + kind.slice(1);
   const dashed = words.replace(/[A-Z]/g, "-$&").toLowerCase();
   const tint = color ? themeColor(color) : new vscode.ThemeColor(`symbolIcon.${iconColor(words)}Foreground`);

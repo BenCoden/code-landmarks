@@ -114,4 +114,57 @@ describe("code map", function () {
     await open("orders.ts");
     await waitFor(function loaded() { return hasRow("Class OrderService"); });
   });
+
+  describe("with regions", function () {
+    let editor;
+    let provider;
+    let marks;
+
+    // The tests run without the C# extension.
+    function provideDocumentSymbols(document) {
+      function symbol(name, kind, start, end) {
+        const range = new vscode.Range(start, 0, end, document.lineAt(end).text.length);
+        return new vscode.DocumentSymbol(name, "", kind, range, range);
+      }
+      const type = symbol("Orders", vscode.SymbolKind.Class, 0, 7);
+      type.children = [symbol("Total", vscode.SymbolKind.Method, 3, 3), symbol("Submit", vscode.SymbolKind.Method, 6, 6)];
+      return [type];
+    }
+
+    before(async function () {
+      marks = (await vscode.extensions.getExtension("bencoden.code-notes-map").activate()).marks;
+      editor = await open("Regions.cs");
+      await waitFor(function explained() { return /language extension/.test(map.snapshot().message); });
+      assert.deepStrictEqual(map.snapshot().rows, [], "no regions before there are members");
+      provider = vscode.languages.registerDocumentSymbolProvider("csharp", { provideDocumentSymbols: provideDocumentSymbols });
+      await waitFor(function loaded() { return hasRow("Region Pricing"); });
+    });
+
+    after(async function () {
+      provider.dispose();
+      await vscode.workspace.getConfiguration("codeNotesMap").update("groupByRegion", undefined, vscode.ConfigurationTarget.Global);
+    });
+
+    it("selects the region on its line, and the member inside it", async function () {
+      moveTo(editor, 2);
+      await waitFor(function selected() { return map.snapshot().selected === "Pricing"; });
+      moveTo(editor, 3);
+      await waitFor(function selected() { return map.snapshot().selected === "Total"; });
+      await vscode.commands.executeCommand("codeNotesMap.goTo", map.find("Pricing"));
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 2);
+    });
+
+    it("turns grouping off and on, and keeps the color of a member", async function () {
+      await vscode.commands.executeCommand("codeNotesMap.ungroupRegions");
+      await waitFor(function ungrouped() { return !hasRow("Region Pricing"); });
+      assert.deepStrictEqual(map.snapshot().rows, ["Class Orders", "  Method Total", "  Method Submit"]);
+      await marks.colorMember(editor.document, map.find("Total"), "green");
+      await vscode.commands.executeCommand("codeNotesMap.groupByRegion");
+      await waitFor(function grouped() { return hasRow("Region Pricing"); });
+      assert.deepStrictEqual(map.snapshot().rows, ["Class Orders", "  Region Pricing", "    Method Total", "  Method Submit"]);
+      assert.strictEqual(marks.memberColor(editor.document, map.find("Total")), "green");
+      assert.strictEqual(map.getTreeItem(map.find("Pricing")).contextValue, "region");
+      await marks.colorMember(editor.document, map.find("Total"), "none");
+    });
+  });
 });

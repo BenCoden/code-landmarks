@@ -9,7 +9,8 @@ Pin sticky notes to your code, see the classes and methods in the open file in a
 Click the Code Notes icon in the activity bar to open the map and your notes.
 
 - **Map**: the types and members in the open file, nested the way the code is, with their parameters and types.
-- **Jump**: click a member to go to it.
+- **Regions**: in C#, members are grouped by the `#region` they are in. The button at the top of the map turns this off and on. Regions inside a method are not shown.
+- **Jump**: click a member or a region to go to it.
 - **Follow the cursor**: the map selects the member you are in as you move.
 - **Sort and filter**: sort by position, name, or kind from the **...** menu, or filter by part of a name.
 - **Colors**: right-click a member in the map, or in the editor, to give it a color. It shows on the map, behind the code, and in the scroll bar.
@@ -33,6 +34,7 @@ There are no accounts, license keys, or telemetry.
 | Setting | Default | Purpose |
 |---|---|---|
 | `codeNotesMap.sortBy` | `position` | Order of the map: `position`, `name`, or `kind` |
+| `codeNotesMap.groupByRegion` | `true` | Group members by their `#region` (C# only) |
 | `codeNotesMap.followCursor` | `true` | Select the member under the cursor in the map |
 | `codeNotesMap.compareWith` | `lastCommit` | What the Changes section compares with: `lastCommit` or `mainBranch` |
 | `codeNotesMap.changesLayout` | `list` | How the Changes section shows files: `list` or `folders` |

@@ -14,11 +14,17 @@ export interface MapSymbol {
   name: string;
   /** What follows the name, such as "(Order) : decimal". */
   detail: string;
-  /** Name of the VS Code symbol kind, such as "Method". */
+  /** Name of the VS Code symbol kind, such as "Method", or "Region". */
   kind: string;
   range: Range;
   nameRange: Range;
   children: MapSymbol[];
+}
+
+export interface Region {
+  name: string;
+  /** From the line that starts the region to the end of the line that closes it. */
+  range: Range;
 }
 
 export interface MapNode {
@@ -30,6 +36,10 @@ export interface MapNode {
 
 export type SortOrder = "position" | "name" | "kind";
 
+export const REGION = "Region";
+
+/** Kinds that hold members. */
+export const CONTAINER_KINDS = new Set(["Module", "Namespace", "Package", "Class", "Interface", "Struct", "Enum", "Object"]);
 const CODE_KINDS = new Set(["Method", "Function", "Constructor", "Operator", "Property", "Event"]);
 const LOCAL_KINDS = new Set(["Variable", "Constant"]);
 
@@ -47,16 +57,13 @@ export function splitName(fullName: string, detail: string): { name: string; det
   return { name: fullName, detail: detail === fullName ? "" : detail };
 }
 
-export function buildMap(symbols: MapSymbol[], order: SortOrder, filter: string): MapNode[] {
-  return buildLevel(symbols, undefined, order, filter.trim().toLowerCase());
+/** Regions only change where a member is shown. Its id stays the same, so its color and notes stay with it. */
+export function buildMap(symbols: MapSymbol[], order: SortOrder, filter: string, regions: Region[] = []): MapNode[] {
+  const nodes = groupByRegion(toNodes(symbols, undefined), undefined, regions);
+  return arrange(nodes, order, filter.trim().toLowerCase());
 }
 
-function buildLevel(
-  symbols: MapSymbol[],
-  parent: MapNode | undefined,
-  order: SortOrder,
-  filter: string
-): MapNode[] {
+function toNodes(symbols: MapSymbol[], parent: MapNode | undefined): MapNode[] {
   const used = new Map<string, number>();
   const nodes: MapNode[] = [];
   const inPosition = [...symbols].sort(compareSymbols);
@@ -64,32 +71,84 @@ function buildLevel(
     if (parent && CODE_KINDS.has(parent.symbol.kind) && LOCAL_KINDS.has(symbol.kind)) {
       continue;
     }
-    // Some languages report overloads without their parameters, so number repeats in file order.
-    const key = symbol.kind + ":" + symbol.name + symbol.detail;
-    const count = used.get(key) ?? 0;
-    used.set(key, count + 1);
-    const node: MapNode = {
-      id: (parent ? parent.id + "/" : "") + key + "#" + count,
-      symbol: symbol,
-      parent: parent,
-      children: []
-    };
-    const nameMatches = symbol.name.toLowerCase().includes(filter);
-    node.children = buildLevel(symbol.children, node, order, nameMatches ? "" : filter);
-    if (nameMatches || node.children.length > 0) {
-      nodes.push(node);
-    }
-  }
-  if (order === "name") {
-    nodes.sort(compareName);
-  } else if (order === "kind") {
-    nodes.sort(compareKind);
+    const node = createNode(symbol, parent, used);
+    node.children = toNodes(symbol.children, node);
+    nodes.push(node);
   }
   return nodes;
 }
 
+function createNode(symbol: MapSymbol, parent: MapNode | undefined, used: Map<string, number>): MapNode {
+  // Some languages report overloads without their parameters, so number repeats in file order.
+  const key = symbol.kind + ":" + symbol.name + symbol.detail;
+  const count = used.get(key) ?? 0;
+  used.set(key, count + 1);
+  return { id: (parent ? parent.id + "/" : "") + key + "#" + count, symbol: symbol, parent: parent, children: [] };
+}
+
+/** Puts the members of a type, or the top of a file, under the regions around them. */
+function groupByRegion(nodes: MapNode[], parent: MapNode | undefined, regions: Region[]): MapNode[] {
+  if (regions.length === 0) {
+    return nodes;
+  }
+  const inside = new Map<MapNode, Region[]>();
+  const rows = [...nodes];
+  const used = new Map<string, number>();
+  for (const region of regions) {
+    const owner = nodes.find(function isAround(node) { return contains(node.symbol.range, region.range.start); });
+    if (owner) {
+      inside.set(owner, [...inside.get(owner) ?? [], region]);
+    } else {
+      const symbol = { name: region.name, detail: "", kind: REGION, range: region.range, nameRange: region.range, children: [] };
+      rows.push(createNode(symbol, parent, used));
+    }
+  }
+  for (const [owner, regionsInside] of inside) {
+    // The map doesn't show what is inside a method, so it doesn't show its regions either.
+    if (CONTAINER_KINDS.has(owner.symbol.kind)) {
+      owner.children = groupByRegion(owner.children, owner, regionsInside);
+    }
+  }
+  rows.sort(compareNamePositions);
+  const top: MapNode[] = [];
+  const open: MapNode[] = [];
+  for (const row of rows) {
+    while (open.length > 0 && comparePositions(open[open.length - 1].symbol.range.end, row.symbol.nameRange.start) < 0) {
+      open.pop();
+    }
+    const region = open.at(-1);
+    row.parent = region ?? parent;
+    (region?.children ?? top).push(row);
+    if (row.symbol.kind === REGION) {
+      open.push(row);
+    }
+  }
+  return top;
+}
+
+function arrange(nodes: MapNode[], order: SortOrder, filter: string): MapNode[] {
+  const shown: MapNode[] = [];
+  for (const node of nodes) {
+    const nameMatches = node.symbol.name.toLowerCase().includes(filter);
+    node.children = arrange(node.children, order, nameMatches ? "" : filter);
+    if (nameMatches || node.children.length > 0) {
+      shown.push(node);
+    }
+  }
+  if (order === "name") {
+    shown.sort(compareName);
+  } else if (order === "kind") {
+    shown.sort(compareKind);
+  }
+  return shown;
+}
+
 function compareSymbols(a: MapSymbol, b: MapSymbol): number {
   return comparePositions(a.range.start, b.range.start);
+}
+
+function compareNamePositions(a: MapNode, b: MapNode): number {
+  return comparePositions(a.symbol.nameRange.start, b.symbol.nameRange.start);
 }
 
 function compareName(a: MapNode, b: MapNode): number {
@@ -108,8 +167,11 @@ function kindRank(node: MapNode): number {
 /** The innermost node whose code contains the position. */
 export function findNodeAt(nodes: MapNode[], position: Position): MapNode | undefined {
   for (const node of nodes) {
-    if (contains(node.symbol.range, position)) {
-      return findNodeAt(node.children, position) ?? node;
+    const isAround = contains(node.symbol.range, position);
+    // A member can go on after the region it starts in.
+    const found = isAround || node.symbol.kind === REGION ? findNodeAt(node.children, position) : undefined;
+    if (found || isAround) {
+      return found ?? node;
     }
   }
   return undefined;
