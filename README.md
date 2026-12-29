@@ -21,6 +21,7 @@ Click the Code Notes icon in the activity bar to open the map and your notes.
 - **Follow the cursor**: the map selects the member you are in as you move.
 - **Sort and filter**: sort by position, name, or kind from the **...** menu, or filter by part of a name or an XML attribute.
 - **Colors**: right-click a member in the map, or in the editor, to give it a color. It shows on the map, behind the code, and in the scroll bar.
+- **File and folder colors**: right-click one or more files or folders in the Explorer, or in Changes, and choose **Color File or Folder**. The color shows on the name in the Explorer, on the editor tab, and in Changes, also when the file has changes in Git. A folder's color is for the folder only. Colors follow files you rename or move in VS Code, but not ones moved outside it.
 - **Highlights**: select code, right-click, and pick a color. To change or remove a highlight, right-click inside it.
 - **Sticky notes**: right-click in the editor and choose **Add Note**, or right-click a member in the map. A note can belong to a member, a line, a file, or the whole project.
 - **Find notes**: **Here** shows the notes for the code at the cursor first. **All** lists every note, with search. Click a note's title to go to its code.
@@ -32,7 +33,7 @@ Notes, colors, and highlights stay with their code as you edit. If the code of a
 
 Notes, marks, and hidden files are kept on your machine by VS Code, separately for each folder or workspace you open, and your source files are never changed. If you move or rename the folder itself, VS Code treats it as a new one and they don't come along.
 
-To back up your notes, colors, and highlights or move them to another machine, use **Export** and **Import** in the **...** menu of the Notes section. The file has no paths from your machine, only paths inside the repository. It does contain the text of your notes and the lines of code they belong to. What you reviewed and hid in Changes is not part of it.
+To back up your notes, colors (of code, files, and folders), and highlights or move them to another machine, use **Export** and **Import** in the **...** menu of the Notes section. The file has no paths from your machine, only paths inside the repository. It does contain the text of your notes and the lines of code they belong to. What you reviewed and hid in Changes is not part of it.
 
 The map uses the language extension you have installed for the file, such as [C#](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) for `.cs` files or [XML](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-xml) for `.xml` files. C# files with only top-level statements have no map, because the C# extension reports nothing for them.
 

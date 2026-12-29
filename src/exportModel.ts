@@ -1,5 +1,6 @@
 // The file for export and import. No VS Code API calls, so it can be unit tested.
 import { Anchor } from "./anchor";
+import type { ColorName } from "./colors";
 import type { StoredMarks, StoredMember, StoredHighlight } from "./markStore";
 import type { Note } from "./noteModel";
 
@@ -16,6 +17,8 @@ export interface SharedNote extends Omit<Note, "uri"> {
 export interface Shared {
   notes: SharedNote[];
   marks: Record<string, StoredMarks>;
+  /** Colors of files and folders. Missing in exports from before 0.14. */
+  files: Record<string, ColorName>;
 }
 
 export function writeShared(shared: Shared): string {
@@ -49,12 +52,19 @@ export function readShared(text: string, isColor: (value: unknown) => boolean): 
       };
     }
   }
+  const files: Record<string, ColorName> = {};
+  for (const [path, color] of Object.entries(isRecord(data.files) ? data.files : {})) {
+    if (isInsidePath(path) && isColor(color)) {
+      files[path] = color as ColorName;
+    }
+  }
   return {
     notes: listOf(data.notes).filter(function isNote(item): item is SharedNote {
       return isRecord(item) && typeof item.id === "string" && typeof item.text === "string" && isColor(item.color)
         && PLACES.includes(String(item.place)) && hasPlace(item);
     }),
-    marks: marks
+    marks: marks,
+    files: files
   };
 }
 

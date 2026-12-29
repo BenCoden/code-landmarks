@@ -65,6 +65,9 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
 
+  private readonly repositoryFound = new vscode.EventEmitter<void>();
+  readonly onDidFindRepository = this.repositoryFound.event;
+
   private readonly view: vscode.TreeView<Row>;
   private readonly subscriptions: vscode.Disposable[] = [];
   private readonly watched = new Map<GitRepository, vscode.Disposable>();
@@ -89,6 +92,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     this.view.message = "Looking for changes...";
     this.subscriptions.push(
       this.changed,
+      this.repositoryFound,
       this.view,
       this.view.onDidChangeVisibility(this.schedule, this),
       this.view.onDidChangeCheckboxState(this.onChecked, this),
@@ -399,6 +403,18 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     this.show();
   }
 
+  /** The file or folder of a row. The Explorer passes URIs, which stay as they are. */
+  uriOf(row: unknown): vscode.Uri | undefined {
+    if (row instanceof vscode.Uri) {
+      return row;
+    }
+    const known = row as Row | undefined;
+    if (known && "folders" in known) {
+      return vscode.Uri.file(known.path);
+    }
+    return known && "file" in known ? known.uri : undefined;
+  }
+
   /** Hides files or folders. Called with the row under the mouse and all selected rows. */
   async hide(row: Row, selected?: Row[]): Promise<void> {
     for (const item of selected?.includes(row) ? selected : [row]) {
@@ -603,6 +619,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   }
 
   private watch(repository: GitRepository): void {
+    this.repositoryFound.fire();
     this.watched.set(repository, repository.state.onDidChange(this.schedule, this));
     this.schedule();
   }

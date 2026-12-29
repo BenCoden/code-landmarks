@@ -1,8 +1,9 @@
 import * as vscode from "vscode";
-import { isColorName } from "./colors";
+import { ColorName, isColorName } from "./colors";
 import {
   colorOf, highlightKey, memberKey, merge, noteContent, noteKey, readShared, Shared, SharedNote, writeShared
 } from "./exportModel";
+import { FileColors } from "./fileColors";
 import { Marks } from "./marks";
 import { MarkStore, StoredMarks } from "./markStore";
 import { Note } from "./noteModel";
@@ -13,20 +14,21 @@ const FILTERS = { "Code Notes": ["json"] };
 interface Plan {
   notes: Note[];
   marks: Record<string, StoredMarks>;
+  files: Record<string, ColorName>;
   added: number;
   different: number;
 }
 
 /** Saves notes, colors, and highlights to a file, and adds them from one. */
 export class Sharing {
-  constructor(private readonly notes: Notes, private readonly marks: Marks, private readonly markStore: MarkStore) {}
+  constructor(private readonly notes: Notes, private readonly marks: Marks, private readonly markStore: MarkStore, private readonly fileColors: FileColors) {}
 
   async exportAll(): Promise<void> {
     const roots = await findRoots();
     if (roots.length === 0) {
       return;
     }
-    const shared: Shared = { notes: [], marks: {} };
+    const shared: Shared = { notes: [], marks: {}, files: {} };
     let outside = 0;
     for (const { uri, ...note } of this.notes.written()) {
       const path = uri === undefined ? undefined : pathIn(roots, uri);
@@ -46,6 +48,15 @@ export class Sharing {
       }
       shared.marks[path] = marks;
       count += inFile;
+    }
+    for (const [uri, color] of Object.entries(this.fileColors.readAll())) {
+      const path = pathIn(roots, uri);
+      if (path === undefined) {
+        outside++;
+        continue;
+      }
+      shared.files[path] = color;
+      count++;
     }
     if (count === 0) {
       void vscode.window.showInformationMessage("There are no notes, colors, or highlights to export.");
@@ -108,6 +119,7 @@ export class Sharing {
     }
     await this.markStore.writeAll(plan.marks);
     this.marks.reload();
+    await this.fileColors.writeAll(plan.files);
     this.notes.replaceAll(plan.notes);
     const messages = [plan.added > 0 ? `Added ${items(plan.added)}.` : "", replaced > 0 ? `Replaced ${items(replaced)}.` : ""];
     void vscode.window.showInformationMessage(messages.join(" ").trim());
@@ -118,7 +130,7 @@ export class Sharing {
       return path === undefined ? note : { ...note, uri: uris.get(path) };
     }
     const notes = merge(this.notes.written(), shared.notes.map(toNote), noteKey, noteContent, replace);
-    const plan: Plan = { notes: notes.items, marks: this.markStore.readAll(), added: notes.added, different: notes.different };
+    const plan: Plan = { notes: notes.items, marks: this.markStore.readAll(), files: this.fileColors.readAll(), added: notes.added, different: notes.different };
     for (const [path, marks] of Object.entries(shared.marks)) {
       const uri = uris.get(path) ?? "";
       const here = plan.marks[uri] ?? { members: [], highlights: [] };
@@ -127,6 +139,18 @@ export class Sharing {
       plan.marks[uri] = { members: members.items, highlights: highlights.items };
       plan.added += members.added + highlights.added;
       plan.different += members.different + highlights.different;
+    }
+    for (const [path, color] of Object.entries(shared.files)) {
+      const uri = uris.get(path) ?? "";
+      const here = plan.files[uri];
+      if (here === undefined) {
+        plan.added++;
+      } else if (here !== color) {
+        plan.different++;
+      }
+      if (here === undefined || replace) {
+        plan.files[uri] = color;
+      }
     }
     return plan;
   }
@@ -184,7 +208,7 @@ function pathIn(roots: vscode.Uri[], uri: string): string | undefined {
 /** Where each path in an export is here. With several repositories, that is the one that has the file. */
 async function findFiles(shared: Shared, roots: vscode.Uri[]): Promise<Map<string, string>> {
   const uris = new Map<string, string>();
-  const paths = [...shared.notes.map(function pathOf(note) { return note.path; }), ...Object.keys(shared.marks)];
+  const paths = [...shared.notes.map(function pathOf(note) { return note.path; }), ...Object.keys(shared.marks), ...Object.keys(shared.files)];
   for (const path of new Set(paths)) {
     if (path === undefined) {
       continue;

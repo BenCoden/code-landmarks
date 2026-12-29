@@ -7,7 +7,8 @@ const SHARED: Shared = {
     { id: "1", place: "project", text: "whole project", color: "cyan" },
     { id: "2", place: "member", text: "a member", color: "yellow", path: "src/A.cs", memberId: "Method:Total#0", anchor: anchor }
   ],
-  marks: { "src/A.cs": { members: [{ id: "Method:Total#0", color: "green" }], highlights: [{ color: "pink", anchor: anchor }] } }
+  marks: { "src/A.cs": { members: [{ id: "Method:Total#0", color: "green" }], highlights: [{ color: "pink", anchor: anchor }] } },
+  files: { "src": "green", "src/A.cs": "pink" }
 };
 
 function isColor(value: unknown): boolean {
@@ -37,9 +38,15 @@ describe("exportModel", function () {
       format: "code-notes-map",
       version: 1,
       notes: [project, null, { ...project, color: "red" }, { ...project, text: 1 }, { ...member, anchor: { lines: [] } }, ...paths.map(function at(path) { return { ...member, path: path }; })],
-      marks: { ...Object.fromEntries(paths.map(function at(path) { return [path, file]; })), "B.cs": { members: [{ id: 1, color: "green" }], highlights: "none" } }
+      marks: { ...Object.fromEntries(paths.map(function at(path) { return [path, file]; })), "B.cs": { members: [{ id: 1, color: "green" }], highlights: "none" } },
+      files: { ...Object.fromEntries(paths.map(function at(path) { return [path, "green"]; })), "B.cs": "red", "C.cs": "green" }
     });
-    assert.deepStrictEqual(found, { notes: [project], marks: { "B.cs": { members: [], highlights: [] } } });
+    assert.deepStrictEqual(found, { notes: [project], marks: { "B.cs": { members: [], highlights: [] } }, files: { "C.cs": "green" } });
+  });
+
+  it("reads exports from before files had colors", function () {
+    const { files, ...older } = SHARED;
+    assert.deepStrictEqual(read({ format: "code-notes-map", version: 1, ...older }), { ...older, files: {} });
   });
 
   it("adds what is new, and replaces what is different only when asked", function () {

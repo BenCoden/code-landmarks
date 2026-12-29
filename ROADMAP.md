@@ -84,6 +84,12 @@ See at a glance what is gone.
 
 - Show deleted files with a line through their name ([#56](https://github.com/BenCoden/code-notes-map/issues/56))
 
+### 0.14: File colors
+
+Find the files that matter in a long list.
+
+- Color files and folders in the Explorer ([#59](https://github.com/BenCoden/code-notes-map/issues/59))
+
 ## Next
 
 ### 1.0: Full release

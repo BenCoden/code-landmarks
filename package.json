@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -121,6 +121,11 @@
       {
         "command": "codeNotesMap.colorMember",
         "title": "Color...",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.colorFile",
+        "title": "Color File or Folder...",
         "category": "Code Notes"
       },
       {
@@ -363,7 +368,17 @@
           "group": "2_share@2"
         }
       ],
+      "explorer/context": [
+        {
+          "command": "codeNotesMap.colorFile",
+          "group": "7_modification@9"
+        }
+      ],
       "commandPalette": [
+        {
+          "command": "codeNotesMap.colorFile",
+          "when": "false"
+        },
         {
           "command": "codeNotesMap.goTo",
           "when": "false"
@@ -402,6 +417,11 @@
         }
       ],
       "view/item/context": [
+        {
+          "command": "codeNotesMap.colorFile",
+          "when": "view == codeNotesMap.changes && viewItem =~ /^changed(File|Folder)$/",
+          "group": "3_mark@1"
+        },
         {
           "command": "codeNotesMap.addNoteToRow",
           "when": "view == codeNotesMap.map && viewItem == member",
