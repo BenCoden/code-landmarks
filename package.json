@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -58,6 +58,11 @@
           "id": "codeNotesMap.notes",
           "name": "Notes",
           "type": "webview",
+          "initialSize": 1
+        },
+        {
+          "id": "codeNotesMap.changes",
+          "name": "Changes",
           "initialSize": 1
         }
       ]
@@ -151,6 +156,30 @@
         "command": "codeNotesMap.addNoteToProject",
         "title": "Add Note to Project",
         "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.openDiff",
+        "title": "Open Diff",
+        "category": "Code Notes",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "codeNotesMap.refreshChanges",
+        "title": "Refresh Changes",
+        "category": "Code Notes",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeNotesMap.compareWithMainBranch",
+        "title": "Compare with Main Branch",
+        "category": "Code Notes",
+        "icon": "$(git-branch)"
+      },
+      {
+        "command": "codeNotesMap.compareWithLastCommit",
+        "title": "Compare with Last Commit",
+        "category": "Code Notes",
+        "icon": "$(git-commit)"
       }
     ],
     "menus": {
@@ -189,6 +218,21 @@
           "command": "codeNotesMap.sortByKind",
           "when": "view == codeNotesMap.map",
           "group": "1_sort@3"
+        },
+        {
+          "command": "codeNotesMap.compareWithMainBranch",
+          "when": "view == codeNotesMap.changes && config.codeNotesMap.compareWith != mainBranch",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeNotesMap.compareWithLastCommit",
+          "when": "view == codeNotesMap.changes && config.codeNotesMap.compareWith == mainBranch",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeNotesMap.refreshChanges",
+          "when": "view == codeNotesMap.changes",
+          "group": "navigation@2"
         }
       ],
       "commandPalette": [
@@ -207,6 +251,10 @@
         {
           "command": "codeNotesMap.addNoteToRow",
           "when": "false"
+        },
+        {
+          "command": "codeNotesMap.openDiff",
+          "when": "false"
         }
       ],
       "view/item/context": [
@@ -219,6 +267,16 @@
           "command": "codeNotesMap.colorMember",
           "when": "view == codeNotesMap.map",
           "group": "1_mark@1"
+        },
+        {
+          "command": "codeNotesMap.openDiff",
+          "when": "view == codeNotesMap.changes && viewItem == changedFile",
+          "group": "inline"
+        },
+        {
+          "command": "codeNotesMap.openDiff",
+          "when": "view == codeNotesMap.changes && viewItem == changedFile",
+          "group": "1_open@1"
         }
       ],
       "editor/context": [
@@ -279,6 +337,25 @@
           "type": "boolean",
           "default": true,
           "description": "Select the member under the cursor in the map."
+        },
+        "codeNotesMap.compareWith": {
+          "type": "string",
+          "enum": [
+            "lastCommit",
+            "mainBranch"
+          ],
+          "enumDescriptions": [
+            "Files with work that is not committed yet",
+            "Every file changed on this branch, committed or not"
+          ],
+          "default": "lastCommit",
+          "description": "What the Changes section compares your files with."
+        },
+        "codeNotesMap.mainBranch": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "The branch to compare with, such as origin/develop. Leave empty to find it automatically."
         }
       }
     },

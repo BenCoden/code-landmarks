@@ -33,6 +33,12 @@ Pin notes to code and read them under the map.
 - Mark notes in the editor and on the map ([#10](https://github.com/BenCoden/code-notes-map/issues/10))
 - Find any note in the project ([#11](https://github.com/BenCoden/code-notes-map/issues/11))
 
+### 0.4: Git changes
+
+Move through a change without leaving the panel.
+
+- Show changed files from Git in the panel ([#31](https://github.com/BenCoden/code-notes-map/issues/31))
+
 ## Next
 
 ### 1.0: Full release
@@ -54,4 +60,3 @@ Ideas without a planned version.
 - Dim C# attributes ([#22](https://github.com/BenCoden/code-notes-map/issues/22))
 - Show XML comments on the map ([#28](https://github.com/BenCoden/code-notes-map/issues/28))
 - Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
-- Show changed files from Git in the panel ([#31](https://github.com/BenCoden/code-notes-map/issues/31))

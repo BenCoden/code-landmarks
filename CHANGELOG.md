@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+- Added a Changes section that lists the files changed in Git that still exist. Click a file to open it, or use the button on its row to see the diff.
+- Switch between changes since the last commit and everything on your branch compared with the main branch.
+
 ## 0.3.0
 - Added sticky notes. Pin a note to a class, method, or other member, to a line, to a file, or to the whole project.
 - Notes show under the map, starting with those for the code at the cursor. The All tab lists every note, with search.

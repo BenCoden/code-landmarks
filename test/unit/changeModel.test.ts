@@ -1,0 +1,27 @@
+import * as assert from "node:assert";
+import { ChangedFile, changedFiles, describeChange } from "../../src/changeModel";
+
+function change(path: string, status: number, originalPath = path): { path: string; originalPath: string; status: number } {
+  return { path: path, originalPath: originalPath, status: status };
+}
+
+function summary(files: ChangedFile[]): string[] {
+  return files.map(function toText(file) { return file.path + " " + file.kind; });
+}
+
+describe("changeModel", function () {
+  it("leaves out deleted and ignored files, and sorts by folder", function () {
+    const tracked = [change("/r/src/b.cs", 5), change("/r/z.cs", 1), change("/r/gone.cs", 6), change("/r/staged.cs", 2), change("/r/bin.dll", 8)];
+    assert.deepStrictEqual(summary(changedFiles(tracked, [change("/r/src/a.cs", 7)])), ["/r/z.cs New", "/r/src/a.cs New", "/r/src/b.cs Changed"]);
+  });
+
+  it("shows a conflict instead of a change", function () {
+    assert.deepStrictEqual(summary(changedFiles([change("/r/a.cs", 5)], [], [change("/r/a.cs", 18)])), ["/r/a.cs Conflict"]);
+  });
+
+  it("describes renames, moves, and folders", function () {
+    const [moved, renamed] = changedFiles([change("/r/new/a.cs", 3, "/r/a.cs"), change("/r/src/b.cs", 3, "/r/src/old.cs")]);
+    assert.strictEqual(describeChange(moved, "/r"), "Moved \u00B7 new");
+    assert.strictEqual(describeChange(renamed, "/r"), "Renamed from old.cs \u00B7 src");
+  });
+});

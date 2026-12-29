@@ -16,6 +16,7 @@ Click the Code Notes icon in the activity bar to open the map and your notes.
 - **Highlights**: select code, right-click, and pick a color. To change or remove a highlight, right-click inside it.
 - **Sticky notes**: right-click in the editor and choose **Add Note**, or right-click a member in the map. A note can belong to a member, a line, a file, or the whole project.
 - **Find notes**: **Here** shows the notes for the code at the cursor first. **All** lists every note, with search. Click a note's title to go to its code.
+- **Changes**: the files changed in Git that still exist. Click one to open it, or click the diff button on its row to see what changed. The branch button at the top switches between changes since the last commit and everything on your branch compared with the main branch.
 
 Notes, colors, and highlights stay with their code as you edit. If the code of a note is deleted, the note is kept as Unattached, and **Attach Here** moves it to the cursor.
 
@@ -31,6 +32,8 @@ There are no accounts, license keys, or telemetry.
 |---|---|---|
 | `codeNotesMap.sortBy` | `position` | Order of the map: `position`, `name`, or `kind` |
 | `codeNotesMap.followCursor` | `true` | Select the member under the cursor in the map |
+| `codeNotesMap.compareWith` | `lastCommit` | What the Changes section compares with: `lastCommit` or `mainBranch` |
+| `codeNotesMap.mainBranch` | empty | The branch to compare with, such as `origin/develop`. When empty, it is found automatically |
 
 To change a color, set it under `workbench.colorCustomizations`, for example `"codeNotesMap.yellow": "#ffcc00"`. The others are `codeNotesMap.green`, `codeNotesMap.cyan`, `codeNotesMap.pink`, and `codeNotesMap.purple`.
 
