@@ -60,3 +60,4 @@ Ideas without a planned version.
 - Dim C# attributes ([#22](https://github.com/BenCoden/code-notes-map/issues/22))
 - Show XML comments on the map ([#28](https://github.com/BenCoden/code-notes-map/issues/28))
 - Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
+- Review changed files: hide files and mark them as reviewed ([#36](https://github.com/BenCoden/code-notes-map/issues/36))
