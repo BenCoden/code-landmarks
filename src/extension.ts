@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { ChangesView } from "./changesView";
 import { MapNode, SortOrder } from "./mapModel";
 import { findEditor, MapView, rowDecorations } from "./mapView";
 import { Marks } from "./marks";
@@ -13,12 +14,14 @@ let map: MapView;
 let marks: Marks;
 let notes: Notes;
 let notesView: NotesView;
+let changes: ChangesView;
 
 interface Parts {
   map: MapView;
   marks: Marks;
   notes: Notes;
   notesView: NotesView;
+  changes: ChangesView;
 }
 
 export function activate(context: vscode.ExtensionContext): Parts {
@@ -28,12 +31,14 @@ export function activate(context: vscode.ExtensionContext): Parts {
   notes = new Notes(new NoteStore(memory), source);
   map = new MapView(source, marks, notes);
   notesView = new NotesView(context.extensionUri, notes, map, source);
+  changes = new ChangesView();
   context.subscriptions.push(
     source,
     marks,
     notes,
     map,
     notesView,
+    changes,
     vscode.window.registerFileDecorationProvider(rowDecorations),
     vscode.commands.registerCommand("codeNotesMap.colorMember", colorMember),
     vscode.commands.registerCommand("codeNotesMap.colorMemberAtCursor", marks.colorMemberAtCursor, marks),
@@ -45,6 +50,10 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.addNoteToLine", addNoteToLine),
     vscode.commands.registerCommand("codeNotesMap.addNoteToFile", addNoteToFile),
     vscode.commands.registerCommand("codeNotesMap.addNoteToProject", addNoteToProject),
+    vscode.commands.registerCommand("codeNotesMap.openDiff", changes.openDiff, changes),
+    vscode.commands.registerCommand("codeNotesMap.refreshChanges", changes.refresh, changes),
+    vscode.commands.registerCommand("codeNotesMap.compareWithLastCommit", compareWithLastCommit),
+    vscode.commands.registerCommand("codeNotesMap.compareWithMainBranch", compareWithMainBranch),
     vscode.commands.registerCommand("codeNotesMap.goTo", map.goTo, map),
     vscode.commands.registerCommand("codeNotesMap.refresh", map.refresh, map),
     vscode.commands.registerCommand("codeNotesMap.filter", showFilter),
@@ -53,7 +62,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.sortByName", sortByName),
     vscode.commands.registerCommand("codeNotesMap.sortByKind", sortByKind)
   );
-  return { map: map, marks: marks, notes: notes, notesView: notesView };
+  return { map: map, marks: marks, notes: notes, notesView: notesView, changes: changes };
 }
 
 async function colorMember(node: MapNode, color?: unknown): Promise<void> {
@@ -149,4 +158,11 @@ function sortByKind(): Thenable<void> { return setSort("kind"); }
 
 function setSort(order: SortOrder): Thenable<void> {
   return vscode.workspace.getConfiguration("codeNotesMap").update("sortBy", order, vscode.ConfigurationTarget.Global);
+}
+
+function compareWithLastCommit(): Thenable<void> { return setCompareWith("lastCommit"); }
+function compareWithMainBranch(): Thenable<void> { return setCompareWith("mainBranch"); }
+
+function setCompareWith(value: string): Thenable<void> {
+  return vscode.workspace.getConfiguration("codeNotesMap").update("compareWith", value, vscode.ConfigurationTarget.Global);
 }

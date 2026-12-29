@@ -1,0 +1,108 @@
+const assert = require("node:assert");
+const cp = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const vscode = require("vscode");
+
+let api;
+let changes;
+let root;
+
+function git(...args) {
+  cp.execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", ...args], { cwd: root });
+}
+
+function write(name, text) {
+  fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+  fs.writeFileSync(path.join(root, name), text);
+}
+
+async function waitFor(check) {
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline) {
+    if (check()) {
+      return;
+    }
+    await new Promise(function wait(resolve) { setTimeout(resolve, 50); });
+  }
+  assert.fail("Timed out. Changes: " + JSON.stringify(changes.snapshot()));
+}
+
+function shows(...rows) {
+  return function check() { return JSON.stringify(changes.snapshot().rows) === JSON.stringify(rows); };
+}
+
+// Files outside the open folder aren't watched, so ask for the status after changing them.
+async function status() {
+  await api.repositories.find(function matches(repository) { return path.basename(repository.rootUri.fsPath) === path.basename(root); }).status();
+}
+
+function diffTab() {
+  return vscode.window.tabGroups.activeTabGroup.activeTab;
+}
+
+describe("changes", function () {
+  before(async function () {
+    changes = (await vscode.extensions.getExtension("bencoden.code-notes-map").activate()).changes;
+    api = (await vscode.extensions.getExtension("vscode.git").activate()).getAPI(1);
+    await vscode.commands.executeCommand("codeNotesMap.changes.focus");
+    await waitFor(function empty() { return changes.snapshot().message === "This folder is not a Git repository."; });
+    root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "changes-")));
+    git("init", "-b", "main");
+    write("src/kept.cs", "one\n");
+    write("src/old.cs", "a file that is long enough\nto be recognized\nafter a rename\n");
+    write("gone.cs", "x\n");
+    git("add", ".");
+    git("commit", "-m", "first");
+    git("checkout", "-b", "feature");
+    write("committed.cs", "committed on the branch\n");
+    git("add", ".");
+    git("commit", "-m", "second");
+    await api.openRepository(vscode.Uri.file(root));
+  });
+
+  after(async function () {
+    await vscode.workspace.getConfiguration("codeNotesMap").update("compareWith", undefined, vscode.ConfigurationTarget.Global);
+    await vscode.workspace.getConfiguration("codeNotesMap").update("mainBranch", undefined, vscode.ConfigurationTarget.Global);
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  });
+
+  it("says when nothing has changed", async function () {
+    await waitFor(function clean() { return changes.snapshot().message === "No changed files."; });
+  });
+
+  it("lists the changed files that still exist", async function () {
+    write("src/kept.cs", "two\n");
+    write("new.cs", "x\n");
+    fs.rmSync(path.join(root, "gone.cs"));
+    git("mv", "src/old.cs", "src/renamed.cs");
+    await status();
+    await waitFor(shows("new.cs | New", "kept.cs | Changed \u00B7 src", "renamed.cs | Renamed from old.cs \u00B7 src"));
+    assert.strictEqual(changes.snapshot().description, "compared with last commit");
+  });
+
+  it("opens the diff of changed, renamed, and new files", async function () {
+    for (const [name, before] of [["kept.cs", "one\n"], ["renamed.cs", "a file that"], ["new.cs", ""]]) {
+      await vscode.commands.executeCommand("codeNotesMap.openDiff", changes.find(name));
+      await waitFor(function opened() { return diffTab()?.label === name + " (last commit \u2194 now)"; });
+      const document = await vscode.workspace.openTextDocument(diffTab().input.original);
+      assert.ok(before ? document.getText().startsWith(before) : document.getText() === "", name);
+    }
+  });
+
+  it("compares with the main branch", async function () {
+    await vscode.commands.executeCommand("codeNotesMap.compareWithMainBranch");
+    await waitFor(shows("committed.cs | New", "new.cs | New", "kept.cs | Changed \u00B7 src", "renamed.cs | Renamed from old.cs \u00B7 src"));
+    assert.strictEqual(changes.snapshot().description, "compared with main");
+    await vscode.workspace.getConfiguration("codeNotesMap").update("mainBranch", "missing", vscode.ConfigurationTarget.Global);
+    await waitFor(function explains() { return changes.snapshot().message?.startsWith("No main branch found"); });
+  });
+
+  it("does not keep refreshing by itself", async function () {
+    await new Promise(function wait(resolve) { setTimeout(resolve, 1500); });
+    const before = changes.request;
+    await new Promise(function wait(resolve) { setTimeout(resolve, 2000); });
+    assert.strictEqual(changes.request, before);
+  });
+});

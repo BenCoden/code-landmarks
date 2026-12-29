@@ -15,14 +15,15 @@ C# is tested first. Other languages work when their VS Code extension reports do
 
 ## The Panel
 
-The extension gets one icon in the activity bar, labeled Code Notes. The panel has two sections.
+The extension gets one icon in the activity bar, labeled Code Notes. The panel has three sections.
 
 ![Mockup of the panel](mockup.png)
 
 - **Map** (top): classes, methods, properties, and fields in the open file, nested the way the code is.
-- **Notes** (bottom): sticky notes for the member under the cursor, the open file, and the project.
+- **Notes** (middle): sticky notes for the member under the cursor, the open file, and the project.
+- **Changes** (bottom): files changed in Git that still exist. The mockup is from before this was added.
 
-Both sections can be resized or collapsed. The panel can be dragged to the right side of the window.
+Each section can be resized or collapsed. The panel can be dragged to the right side of the window.
 
 ## Features
 
@@ -56,6 +57,7 @@ Both sections can be resized or collapsed. The panel can be dragged to the right
 | Map data | VS Code's document symbol provider, so no language parser is bundled |
 | Map section | Native tree view |
 | Notes section | Webview, because tree rows can't show multi-line colored cards |
+| Changes section | The API of the Git extension that comes with VS Code, and its diff editor |
 | Editor colors, margin icons | Text editor decorations |
 | Storage | VS Code's own storage for the workspace, on your machine |
 
