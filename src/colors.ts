@@ -4,17 +4,18 @@ export type ColorName = "yellow" | "green" | "cyan" | "pink" | "purple";
 
 interface Shade {
   label: string;
+  note: string;
   dark: string;
   light: string;
 }
 
 // The solid colors are also listed in package.json, so themes and users can change them there.
 const SHADES: Record<ColorName, Shade> = {
-  yellow: { label: "Yellow", dark: "255, 211, 77", light: "214, 158, 0" },
-  green: { label: "Green", dark: "95, 211, 120", light: "46, 145, 67" },
-  cyan: { label: "Cyan", dark: "77, 208, 225", light: "0, 137, 157" },
-  pink: { label: "Pink", dark: "255, 138, 180", light: "204, 51, 112" },
-  purple: { label: "Purple", dark: "187, 154, 247", light: "124, 77, 200" }
+  yellow: { label: "Yellow", note: "#ffe48a", dark: "255, 211, 77", light: "214, 158, 0" },
+  green: { label: "Green", note: "#b9e6c3", dark: "95, 211, 120", light: "46, 145, 67" },
+  cyan: { label: "Cyan", note: "#b7e4ee", dark: "77, 208, 225", light: "0, 137, 157" },
+  pink: { label: "Pink", note: "#fac8da", dark: "255, 138, 180", light: "204, 51, 112" },
+  purple: { label: "Purple", note: "#dacbf6", dark: "187, 154, 247", light: "124, 77, 200" }
 };
 
 export const COLOR_NAMES = Object.keys(SHADES) as ColorName[];
@@ -25,6 +26,11 @@ export function isColorName(value: unknown): value is ColorName {
 
 export function themeColor(color: ColorName): vscode.ThemeColor {
   return new vscode.ThemeColor("codeNotesMap." + color);
+}
+
+/** The background of a note. The same in every theme, with dark text on it. */
+export function noteColor(color: ColorName): string {
+  return SHADES[color].note;
 }
 
 export function memberDecoration(color: ColorName): vscode.TextEditorDecorationType {
@@ -51,6 +57,21 @@ export function highlightDecoration(color: ColorName): vscode.TextEditorDecorati
   });
 }
 
+/** Marks a line that has a note, in the editor margin and the scroll bar. */
+export function noteDecoration(color: ColorName): vscode.TextEditorDecorationType {
+  return vscode.window.createTextEditorDecorationType({
+    gutterIconPath: svgUri(`<path d="M2.5 2.5h11v7l-4 4h-7z" fill="${SHADES[color].note}" stroke="#6b6b6b"/><path d="M13.5 9.5h-4v4" fill="none" stroke="#6b6b6b"/>`),
+    gutterIconSize: "80%",
+    overviewRulerColor: themeColor(color),
+    overviewRulerLane: vscode.OverviewRulerLane.Right
+  });
+}
+
+function svgUri(shapes: string): vscode.Uri {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">${shapes}</svg>`;
+  return vscode.Uri.parse("data:image/svg+xml;utf8," + encodeURIComponent(svg));
+}
+
 function background(rgb: string, opacity: number): string {
   return `rgba(${rgb}, ${opacity})`;
 }
@@ -68,6 +89,6 @@ export async function pickColor(title: string, removeLabel: string): Promise<Col
 }
 
 function colorItem(color: ColorName): ColorItem {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="6" fill="rgb(${SHADES[color].dark})"/></svg>`;
-  return { label: SHADES[color].label, color: color, iconPath: vscode.Uri.parse("data:image/svg+xml;utf8," + encodeURIComponent(svg)) };
+  const icon = svgUri(`<circle cx="8" cy="8" r="6" fill="rgb(${SHADES[color].dark})"/>`);
+  return { label: SHADES[color].label, color: color, iconPath: icon };
 }

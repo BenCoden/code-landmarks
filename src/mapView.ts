@@ -1,7 +1,9 @@
 import * as vscode from "vscode";
-import { ColorName, themeColor } from "./colors";
+import { ColorName, isColorName, themeColor } from "./colors";
+import { cursorPosition } from "./documents";
 import { buildMap, findNodeAt, MapNode, SortOrder } from "./mapModel";
-import { cursorPosition, Marks } from "./marks";
+import { Marks } from "./marks";
+import { Notes } from "./notes";
 import { SymbolSource } from "./symbolSource";
 
 const EXPANDED_KINDS = new Set(["Module", "Namespace", "Package", "Class", "Interface", "Struct", "Enum", "Object"]);
@@ -14,11 +16,12 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
   private readonly subscriptions: vscode.Disposable[] = [];
   private document: vscode.TextDocument | undefined;
   private nodes: MapNode[] = [];
+  private noteTexts = new Map<string, string[]>();
   private filter = "";
   private following = false;
   private followAgain = false;
 
-  constructor(private readonly source: SymbolSource, private readonly marks: Marks) {
+  constructor(private readonly source: SymbolSource, private readonly marks: Marks, private readonly notes: Notes) {
     this.view = vscode.window.createTreeView("codeNotesMap.map", { treeDataProvider: this, showCollapseAll: true });
     this.subscriptions.push(
       this.changed,
@@ -28,6 +31,7 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
       vscode.window.onDidChangeTextEditorSelection(this.onSelectionChanged, this),
       source.onDidChange(this.onSymbolsChanged, this),
       marks.onDidChange(this.onMarksChanged, this),
+      notes.onDidChange(this.onNotesChanged, this),
       vscode.workspace.onDidChangeConfiguration(this.onConfigurationChanged, this)
     );
     this.onEditorChanged(vscode.window.activeTextEditor);
@@ -53,10 +57,12 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     // A separate id while filtering keeps matches open without losing the rows you collapsed.
     item.id = (this.filter ? "filtered:" : "") + this.document?.uri.toString() + "|" + node.id;
     item.description = symbol.detail;
-    item.tooltip = [symbol.kind, symbol.name, symbol.detail].join(" ").trim() + "\nLine " + (symbol.nameRange.start.line + 1);
+    const texts = this.noteTexts.get(node.id) ?? [];
+    const heading = [symbol.kind, symbol.name, symbol.detail].join(" ").trim() + "\nLine " + (symbol.nameRange.start.line + 1);
+    item.tooltip = [heading, ...texts].join("\n\n");
     const color = this.document && this.marks.memberColor(this.document, node);
     item.iconPath = symbolIcon(symbol.kind, color);
-    item.resourceUri = color && labelUri(color);
+    item.resourceUri = color || texts.length > 0 ? rowUri(color, texts.length) : undefined;
     item.command = { command: "codeNotesMap.goTo", title: "Go to Member", arguments: [node] };
     return item;
   }
@@ -136,6 +142,15 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     }
   }
 
+  private onNotesChanged(): void {
+    this.readNotes();
+    this.changed.fire();
+  }
+
+  private readNotes(): void {
+    this.noteTexts = this.document ? this.notes.textsByMember(this.document) : new Map();
+  }
+
   private onSelectionChanged(event: vscode.TextEditorSelectionChangeEvent): void {
     if (event.textEditor.document === this.document) {
       void this.followCursor();
@@ -150,6 +165,7 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
 
   private rebuild(): void {
     this.nodes = buildMap(this.document ? this.source.symbols(this.document) : [], sortOrder(), this.filter);
+    this.readNotes();
     this.view.message = this.message();
     this.changed.fire();
     void this.followCursor();
@@ -211,7 +227,7 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
   }
 }
 
-function findEditor(document: vscode.TextDocument): vscode.TextEditor | undefined {
+export function findEditor(document: vscode.TextDocument): vscode.TextEditor | undefined {
   const active = vscode.window.activeTextEditor;
   if (active?.document === document) {
     return active;
@@ -239,19 +255,25 @@ function symbolIcon(kind: string, color: ColorName | undefined): vscode.ThemeIco
   return new vscode.ThemeIcon("symbol-" + dashed, tint);
 }
 
-const LABEL_SCHEME = "code-notes-map";
+const ROW_SCHEME = "code-notes-map";
 
-function labelUri(color: ColorName): vscode.Uri {
-  return vscode.Uri.from({ scheme: LABEL_SCHEME, path: "/" + color });
+function rowUri(color: ColorName | undefined, notes: number): vscode.Uri {
+  return vscode.Uri.from({ scheme: ROW_SCHEME, path: `/${color ?? "none"}/${notes}` });
 }
 
-/** Colors the text of map rows. VS Code only allows this through file decorations. */
-export const labelColors: vscode.FileDecorationProvider = {
+/** Colors the text of map rows and marks rows with notes. VS Code only allows this through file decorations. */
+export const rowDecorations: vscode.FileDecorationProvider = {
   provideFileDecoration(uri: vscode.Uri): vscode.FileDecoration | undefined {
-    if (uri.scheme !== LABEL_SCHEME) {
+    if (uri.scheme !== ROW_SCHEME) {
       return undefined;
     }
-    return new vscode.FileDecoration(undefined, undefined, themeColor(uri.path.slice(1) as ColorName));
+    const [color, notes] = uri.path.slice(1).split("/");
+    const hasNotes = notes !== "0";
+    return new vscode.FileDecoration(
+      hasNotes ? "\u25A0" : undefined,
+      hasNotes ? (notes === "1" ? "1 note" : notes + " notes") : undefined,
+      isColorName(color) ? themeColor(color) : undefined
+    );
   }
 };
 

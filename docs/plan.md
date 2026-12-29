@@ -1,6 +1,6 @@
 # Plan
 
-Status: in development. The map is built first, then colors and highlights, then notes.
+Status: the map, colors, highlights, and notes are released. Next is 1.0.
 
 ## Goal
 
@@ -61,10 +61,10 @@ Both sections can be resized or collapsed. The panel can be dragged to the right
 
 ### Keeping Notes in Place
 
-Each note on a member or line stores the member's full name, the line number, and the text of the line.
+Each note on a member or line stores the member's full name, the line number, and the text of the line and its neighbors.
 
 1. While the file is open, note positions move with your edits.
-2. When a file is reopened, the note is matched by member name first, then by line text near the old position.
+2. When a file is reopened, the note is matched by member name first, then by line text.
 3. If neither matches, the note is kept and listed as **Unattached**. It can be attached again or deleted.
 
 A note is never deleted or moved to a different member by a guess.

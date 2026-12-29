@@ -1,10 +1,9 @@
-// Matches colored members to the code. No VS Code API calls, so it can be unit tested.
+// Matches colors and notes to members in the code. No VS Code API calls, so it can be unit tested.
 import { shiftPosition, TextChange } from "./anchor";
 import { comparePositions, MapNode, Position } from "./mapModel";
 
 export interface MemberMark {
   id: string;
-  color: string;
   /** The matching member in the open file. Undefined when it can't be found. */
   node?: MapNode;
   /** Where the member's name is now. Used to recognize it after a rename. */
@@ -16,21 +15,22 @@ export function matchMembers(marks: MemberMark[], nodes: MapNode[]): boolean {
   const byId = new Map<string, MapNode>();
   const byPosition = new Map<string, MapNode>();
   index(nodes, byId, byPosition);
-  const taken = new Set<string>();
+  // The id each member had before. Marks that shared a member stay together when it is renamed.
+  const taken = new Map<string, string>();
   for (const mark of marks) {
     mark.node = byId.get(mark.id);
     if (mark.node) {
-      taken.add(mark.id);
+      taken.set(mark.id, mark.id);
     }
   }
   let renamed = false;
   for (const mark of marks) {
     if (!mark.node && mark.nameAt) {
       const candidate = byPosition.get(positionKey(mark.nameAt));
-      if (candidate && !taken.has(candidate.id)) {
+      if (candidate && (taken.get(candidate.id) ?? mark.id) === mark.id) {
+        taken.set(candidate.id, mark.id);
         mark.id = candidate.id;
         mark.node = candidate;
-        taken.add(candidate.id);
         renamed = true;
       }
     }

@@ -1,8 +1,8 @@
 {
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
-  "description": "See the classes and methods in the open file in a side panel and jump to them. Give members a color and highlight code. Sticky notes are coming next.",
-  "version": "0.2.0",
+  "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
+  "version": "0.3.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -51,7 +51,14 @@
       "codeNotesMap": [
         {
           "id": "codeNotesMap.map",
-          "name": "Map"
+          "name": "Map",
+          "initialSize": 1
+        },
+        {
+          "id": "codeNotesMap.notes",
+          "name": "Notes",
+          "type": "webview",
+          "initialSize": 1
         }
       ]
     },
@@ -113,10 +120,46 @@
         "command": "codeNotesMap.clearFile",
         "title": "Remove All Colors and Highlights from File",
         "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.addNote",
+        "title": "Add Note...",
+        "category": "Code Notes",
+        "icon": "$(add)"
+      },
+      {
+        "command": "codeNotesMap.addNoteToRow",
+        "title": "Add Note",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.addNoteToMember",
+        "title": "Add Note to This Member",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.addNoteToLine",
+        "title": "Add Note to This Line",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.addNoteToFile",
+        "title": "Add Note to This File",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.addNoteToProject",
+        "title": "Add Note to Project",
+        "category": "Code Notes"
       }
     ],
     "menus": {
       "view/title": [
+        {
+          "command": "codeNotesMap.addNote",
+          "when": "view == codeNotesMap.notes",
+          "group": "navigation@1"
+        },
         {
           "command": "codeNotesMap.filter",
           "when": "view == codeNotesMap.map",
@@ -160,9 +203,18 @@
         {
           "command": "codeNotesMap.colorMember",
           "when": "false"
+        },
+        {
+          "command": "codeNotesMap.addNoteToRow",
+          "when": "false"
         }
       ],
       "view/item/context": [
+        {
+          "command": "codeNotesMap.addNoteToRow",
+          "when": "view == codeNotesMap.map",
+          "group": "1_mark@0"
+        },
         {
           "command": "codeNotesMap.colorMember",
           "when": "view == codeNotesMap.map",
@@ -170,6 +222,11 @@
         }
       ],
       "editor/context": [
+        {
+          "submenu": "codeNotesMap.addNote",
+          "when": "editorTextFocus && resourceScheme != output",
+          "group": "5_codeNotesMap@0"
+        },
         {
           "command": "codeNotesMap.highlight",
           "when": "editorTextFocus && resourceScheme != output",
@@ -179,6 +236,24 @@
           "command": "codeNotesMap.colorMemberAtCursor",
           "when": "editorTextFocus && resourceScheme != output",
           "group": "5_codeNotesMap@2"
+        }
+      ],
+      "codeNotesMap.addNote": [
+        {
+          "command": "codeNotesMap.addNoteToMember",
+          "group": "1@1"
+        },
+        {
+          "command": "codeNotesMap.addNoteToLine",
+          "group": "1@2"
+        },
+        {
+          "command": "codeNotesMap.addNoteToFile",
+          "group": "2@1"
+        },
+        {
+          "command": "codeNotesMap.addNoteToProject",
+          "group": "2@2"
         }
       ]
     },
@@ -257,6 +332,12 @@
           "highContrast": "#BB9AF7",
           "highContrastLight": "#6C3FC0"
         }
+      }
+    ],
+    "submenus": [
+      {
+        "id": "codeNotesMap.addNote",
+        "label": "Add Note"
       }
     ]
   },
