@@ -52,3 +52,5 @@ Ideas without a planned version.
 - Link from one place in the code to another ([#20](https://github.com/BenCoden/code-notes-map/issues/20))
 - Show what a closing brace belongs to ([#21](https://github.com/BenCoden/code-notes-map/issues/21))
 - Dim C# attributes ([#22](https://github.com/BenCoden/code-notes-map/issues/22))
+- Show XML comments on the map ([#28](https://github.com/BenCoden/code-notes-map/issues/28))
+- Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
