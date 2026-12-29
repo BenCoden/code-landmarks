@@ -1,17 +1,27 @@
 # Code Notes & Map
 
-A code map with sticky notes for VS Code. See the classes and methods in a file, jump to them, color the important ones, and pin notes to your code.
+See the classes and methods in the open file in a side panel, and jump to any of them. Sticky notes, colors, and highlights are coming next.
 
-**Status: in development.** The code map works; colors, highlights, and notes come next. There is nothing to install from the Marketplace yet. The design is in [docs/plan.md](https://github.com/BenCoden/code-notes-map/blob/main/docs/plan.md).
+[Install from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=bencoden.code-notes-map)
 
-## Planned Features
+## Features
 
-- **Map**: a side panel with the classes, methods, and properties in the open file. Click one to jump to it.
-- **Sticky notes**: pin a note to a member, a line, a file, or the whole project. Notes sit under the map and never change your source files.
+Click the Code Notes icon in the activity bar to open the map.
+
+- **Map**: the types and members in the open file, nested the way the code is, with their parameters and types.
+- **Jump**: click a member to go to it.
+- **Follow the cursor**: the map selects the member you are in as you move.
+- **Sort and filter**: sort by position, name, or kind from the **...** menu, or filter by part of a name.
+
+The map uses the language extension you have installed for the file, such as [C#](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) for `.cs` files. C# files with only top-level statements have no map, because the C# extension reports nothing for them.
+
+## Coming Next
+
 - **Colors**: give a member a color and see it on the map and in the editor.
 - **Highlights**: mark code in yellow, green, or cyan, and find it still marked when you reopen the file.
+- **Sticky notes**: pin a note to a member, a line, a file, or the whole project, without changing your source files.
 
-Everything stays on your machine. There are no accounts, license keys, or telemetry.
+There are no accounts, license keys, or telemetry.
 
 ## Settings
 

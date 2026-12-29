@@ -1,6 +1,6 @@
 # Contributing
 
-The first version is still being built. Comments on the [plan](docs/plan.md) and feature requests are welcome. Please wait for 0.1 before opening pull requests for features.
+The first version is still being built. Comments on the [plan](docs/plan.md) and feature requests are welcome. Please comment on an issue before starting on it, because the next features are already being built.
 
 ## Code Style
 

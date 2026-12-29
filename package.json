@@ -1,8 +1,8 @@
 {
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
-  "description": "A code map with sticky notes: see the classes and methods in a file, jump to them, color the important ones, and pin notes to your code.",
-  "version": "0.0.1",
+  "description": "See the classes and methods in the open file in a side panel and jump to them. Sticky notes, colors, and highlights are coming next.",
+  "version": "0.1.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,

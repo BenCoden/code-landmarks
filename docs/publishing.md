@@ -1,8 +1,8 @@
 # Publishing to the VS Code Marketplace
 
-Status: not published yet. The first release will be 0.1.0. Its address will be https://marketplace.visualstudio.com/items?itemName=bencoden.code-notes-map.
+Status: published as a pre-release at https://marketplace.visualstudio.com/items?itemName=bencoden.code-notes-map.
 
-An extension name can't be changed or reused after it is published and removed, so confirm the name before 0.1.0.
+An extension name can't be changed or reused after it is published and removed.
 
 ## 1. Test Locally
 
