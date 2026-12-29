@@ -5,6 +5,6 @@
 ## Checklist
 
 - [ ] `npm run typecheck` passes
-- [ ] Tests cover new behavior and pass
+- [ ] `npm run test:unit` and `npm run test:integration` pass, with tests for new behavior
 - [ ] Tested in an Extension Development Host (F5)
 - [ ] `CHANGELOG.md` updated under "Unreleased"

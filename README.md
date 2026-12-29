@@ -2,7 +2,7 @@
 
 A code map with sticky notes for VS Code. See the classes and methods in a file, jump to them, color the important ones, and pin notes to your code.
 
-**Status: planning.** There is nothing to install yet. The design is in [docs/plan.md](https://github.com/BenCoden/code-notes-map/blob/main/docs/plan.md).
+**Status: in development.** The code map works; colors, highlights, and notes come next. There is nothing to install from the Marketplace yet. The design is in [docs/plan.md](https://github.com/BenCoden/code-notes-map/blob/main/docs/plan.md).
 
 ## Planned Features
 
@@ -12,6 +12,13 @@ A code map with sticky notes for VS Code. See the classes and methods in a file,
 - **Highlights**: mark code in yellow, green, or cyan, and find it still marked when you reopen the file.
 
 Everything stays on your machine. There are no accounts, license keys, or telemetry.
+
+## Settings
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `codeNotesMap.sortBy` | `position` | Order of the map: `position`, `name`, or `kind` |
+| `codeNotesMap.followCursor` | `true` | Select the member under the cursor in the map |
 
 ## Roadmap
 
@@ -24,6 +31,8 @@ Requires Node 22 and VS Code 1.95 or later.
 ```
 npm install
 npm run typecheck
+npm run test:unit
+npm run test:integration
 npm run build
 npm run package
 ```

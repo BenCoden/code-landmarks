@@ -35,19 +35,153 @@
   "icon": "media/icon.png",
   "main": "./dist/extension.js",
   "activationEvents": [],
-  "contributes": {},
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codeNotesMap",
+          "title": "Code Notes",
+          "icon": "media/notes.svg"
+        }
+      ]
+    },
+    "views": {
+      "codeNotesMap": [
+        {
+          "id": "codeNotesMap.map",
+          "name": "Map"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "codeNotesMap.goTo",
+        "title": "Go to Member",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.filter",
+        "title": "Filter Map...",
+        "category": "Code Notes",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "codeNotesMap.clearFilter",
+        "title": "Clear Map Filter",
+        "category": "Code Notes",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "codeNotesMap.refresh",
+        "title": "Refresh Map",
+        "category": "Code Notes",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeNotesMap.sortByPosition",
+        "title": "Sort Map by Position",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.sortByName",
+        "title": "Sort Map by Name",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.sortByKind",
+        "title": "Sort Map by Kind",
+        "category": "Code Notes"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "codeNotesMap.filter",
+          "when": "view == codeNotesMap.map",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeNotesMap.clearFilter",
+          "when": "view == codeNotesMap.map && codeNotesMap.filtered",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeNotesMap.refresh",
+          "when": "view == codeNotesMap.map",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeNotesMap.sortByPosition",
+          "when": "view == codeNotesMap.map",
+          "group": "1_sort@1"
+        },
+        {
+          "command": "codeNotesMap.sortByName",
+          "when": "view == codeNotesMap.map",
+          "group": "1_sort@2"
+        },
+        {
+          "command": "codeNotesMap.sortByKind",
+          "when": "view == codeNotesMap.map",
+          "group": "1_sort@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "codeNotesMap.goTo",
+          "when": "false"
+        },
+        {
+          "command": "codeNotesMap.clearFilter",
+          "when": "codeNotesMap.filtered"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Code Notes & Map",
+      "properties": {
+        "codeNotesMap.sortBy": {
+          "type": "string",
+          "enum": [
+            "position",
+            "name",
+            "kind"
+          ],
+          "enumDescriptions": [
+            "Order in the file",
+            "A to Z",
+            "Fields, constructors, properties, methods"
+          ],
+          "default": "position",
+          "description": "Order of members in the map."
+        },
+        "codeNotesMap.followCursor": {
+          "type": "boolean",
+          "default": true,
+          "description": "Select the member under the cursor in the map."
+        }
+      }
+    }
+  },
   "scripts": {
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit",
     "package": "vsce package --no-dependencies",
-    "vscode:prepublish": "node esbuild.mjs --production"
+    "vscode:prepublish": "node esbuild.mjs --production",
+    "test:unit": "node esbuild.mjs --tests && mocha \"out/test/unit/**/*.test.js\"",
+    "test:integration": "node esbuild.mjs && vscode-test"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
     "@types/vscode": "^1.95.0",
     "@vscode/vsce": "^4.0.0",
     "esbuild": "^0.24.0",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "@types/mocha": "^10.0.10",
+    "glob": "^11.0.0",
+    "mocha": "^10.8.2",
+    "@vscode/test-cli": "^0.0.11",
+    "@vscode/test-electron": "^2.4.1"
   }
 }
