@@ -182,9 +182,18 @@ describe("changes", function () {
   });
 
   it("does not keep refreshing by itself", async function () {
-    await new Promise(function wait(resolve) { setTimeout(resolve, 1500); });
-    const before = changes.request;
-    await new Promise(function wait(resolve) { setTimeout(resolve, 2000); });
-    assert.strictEqual(changes.request, before);
+    // Git checks for changes up to 6 seconds after the last one, so one more refresh is expected here.
+    const quiet = 8000;
+    const deadline = Date.now() + 25000;
+    let request = changes.request;
+    let since = Date.now();
+    while (Date.now() - since < quiet) {
+      assert.ok(Date.now() < deadline, "still refreshing");
+      await new Promise(function wait(resolve) { setTimeout(resolve, 100); });
+      if (changes.request !== request) {
+        request = changes.request;
+        since = Date.now();
+      }
+    }
   });
 });
