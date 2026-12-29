@@ -1,0 +1,30 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: comment
+    attributes:
+      label: Code that reproduces it
+      description: The smallest code snippet that shows the problem.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Extension version, VS Code version, operating system.
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Code Landmarks settings
+      description: Any codeLandmarks.* settings you changed.
+      render: json

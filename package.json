@@ -1,0 +1,53 @@
+{
+  "name": "code-landmarks",
+  "displayName": "Code Landmarks",
+  "description": "A code map with sticky notes: see the classes and methods in a file, jump to them, color the important ones, and pin notes to your code.",
+  "version": "0.0.1",
+  "publisher": "bencoden",
+  "license": "MIT",
+  "preview": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BenCoden/code-landmarks.git"
+  },
+  "homepage": "https://github.com/BenCoden/code-landmarks#readme",
+  "bugs": {
+    "url": "https://github.com/BenCoden/code-landmarks/issues"
+  },
+  "sponsor": {
+    "url": "https://github.com/sponsors/BenCoden"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "code map",
+    "outline",
+    "notes",
+    "sticky notes",
+    "highlight",
+    "c#"
+  ],
+  "icon": "media/icon.png",
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {},
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "package": "vsce package --no-dependencies",
+    "vscode:prepublish": "node esbuild.mjs --production"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^4.0.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.2"
+  }
+}

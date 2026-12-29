@@ -1,0 +1,97 @@
+# Plan
+
+Status: design for review. No feature code has been written yet.
+
+## Goal
+
+Make a long source file easy to find your way around, and keep what you learned about it.
+
+- See the structure of the file at a glance.
+- Jump to any member with one click.
+- Pin a note where it belongs, instead of losing it in a separate document.
+- Mark the members that matter with a color.
+
+C# is tested first. Other languages work when their VS Code extension reports document symbols.
+
+## The Panel
+
+Code Landmarks gets one icon in the activity bar. The panel has two sections.
+
+![Mockup of the panel](mockup.png)
+
+- **Map** (top): classes, methods, properties, and fields in the open file, nested the way the code is.
+- **Notes** (bottom): sticky notes for the member under the cursor, the open file, and the project.
+
+Both sections can be resized or collapsed. The panel can be dragged to the right side of the window.
+
+## Features
+
+### Map
+
+- Rows show the member's icon, name, and parameters.
+- Clicking a row moves the cursor to that member.
+- The row for the member under the cursor is selected as you move. This can be turned off.
+- Sort by position in the file, name, or kind.
+- Filter by typing part of a name.
+
+### Sticky Notes
+
+- A note belongs to one of three places: a **member or line**, a **file**, or the **project**.
+- Notes are colored cards you can edit in the panel. Changes save as you type.
+- A member or line with a note gets a small marker in the editor margin and on its map row. Hovering over the line shows the note.
+- A list shows every note in the project, with search.
+- Notes never change your source files.
+
+### Colors and Highlights
+
+- Give a member a color. It shows on the map icon, behind the member in the editor, and in the scroll bar.
+- Highlight any selected code in yellow, green, or cyan.
+- Both are still there when you reopen the file.
+
+## How It Works
+
+| Part | Approach |
+|---|---|
+| Map data | VS Code's document symbol provider, so no language parser is bundled |
+| Map section | Native tree view |
+| Notes section | Webview, because tree rows can't show multi-line colored cards |
+| Editor colors, margin icons | Text editor decorations |
+| Storage | One JSON file per workspace, in VS Code's storage folder on your machine |
+
+### Keeping Notes in Place
+
+Each note on a member or line stores the member's full name, the line number, and the text of the line.
+
+1. While the file is open, note positions move with your edits.
+2. When a file is reopened, the note is matched by member name first, then by line text near the old position.
+3. If neither matches, the note is kept and listed as **Unattached**. It can be attached again or deleted.
+
+A note is never deleted or moved to a different member by a guess.
+
+### Privacy
+
+No account, no network calls, and no telemetry.
+
+## Limits in VS Code
+
+- Map rows can have a colored icon, but not a colored background.
+- Files in the Explorer can have colored text and a badge, but not a colored background.
+- Extensions can't color document tabs or change the font size of individual comments.
+
+## Out of Scope
+
+- License keys, accounts, or paid features.
+- Cloud sync.
+- Comment styling, spell checking, snippets, and clipboard history. VS Code or other extensions already cover these.
+
+## Decisions to Confirm
+
+| Question | Planned answer |
+|---|---|
+| Where are notes stored? | On your machine only. Sharing them through a file in the repository comes later. |
+| Which notes show first? | Notes for the current member, then the file, then the project. |
+| Which release has notes? | 0.2, right after the map, because notes attach to map members. |
+
+## Releases
+
+See the [roadmap](../ROADMAP.md). Each release is a pre-release until 1.0.
