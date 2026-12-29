@@ -73,3 +73,4 @@ Ideas without a planned version.
 - Show XML comments on the map ([#28](https://github.com/BenCoden/code-notes-map/issues/28))
 - Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
 - Show XML attributes on the map ([#43](https://github.com/BenCoden/code-notes-map/issues/43))
+- Review changes by line as well as by file and folder ([#45](https://github.com/BenCoden/code-notes-map/issues/45))
