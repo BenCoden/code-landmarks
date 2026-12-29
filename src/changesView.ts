@@ -1,6 +1,9 @@
 import * as vscode from "vscode";
 import { ChangedFile, ChangedFolder, changedFiles, describeChange, folderBelow, folderOf, groupByFolder, groupByName, nameOf, ReportedChange, SameName, UNTRACKED, whatChanged } from "./changeModel";
+import { BaseVersions, contentOf, NO_FILE } from "./fingerprint";
 import { GitApi, GitChange, GitExtension, GitRepository } from "./gitApi";
+import { addReview, hide, isHidden, isReviewed, progress, removeReview, unhide } from "./reviewModel";
+import { ReviewStore } from "./reviewStore";
 
 const UPDATE_DELAY = 300;
 const EMPTY_SCHEME = "code-notes-map-empty";
@@ -18,20 +21,23 @@ interface Base {
 interface RepositoryRow {
   repository: GitRepository;
   base: Base;
+  /** The files that aren't hidden. */
   files: FileRow[];
+  hidden: number;
 }
 
 interface FileRow {
   file: ChangedFile;
   uri: vscode.Uri;
   parent: RepositoryRow;
+  reviewed: boolean;
 }
 
 type FolderRow = ChangedFolder<FileRow>;
 type NameRow = SameName<FileRow>;
 type Row = RepositoryRow | FolderRow | NameRow | FileRow;
 
-/** The Changes section: files changed in Git that still exist. */
+/** The Changes section: files changed in Git that still exist, to go through and mark as reviewed. */
 export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDocumentContentProvider, vscode.Disposable {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
@@ -43,14 +49,24 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   private rows: RepositoryRow[] = [];
   private timer: NodeJS.Timeout | undefined;
   private request = 0;
+  private missingBase = false;
+  private onlyUnreviewed = false;
+  private readonly bases = new BaseVersions();
 
-  constructor() {
-    this.view = vscode.window.createTreeView("codeNotesMap.changes", { treeDataProvider: this });
+  constructor(private readonly reviews: ReviewStore) {
+    this.view = vscode.window.createTreeView("codeNotesMap.changes", {
+      treeDataProvider: this,
+      canSelectMany: true,
+      // The state of a folder follows from its files.
+      manageCheckboxStateManually: true
+    });
     this.view.message = "Looking for changes...";
     this.subscriptions.push(
       this.changed,
       this.view,
       this.view.onDidChangeVisibility(this.schedule, this),
+      this.view.onDidChangeCheckboxState(this.onChecked, this),
+      vscode.workspace.onDidSaveTextDocument(this.schedule, this),
       vscode.workspace.registerTextDocumentContentProvider(EMPTY_SCHEME, this),
       vscode.workspace.onDidChangeConfiguration(this.onConfigurationChanged, this)
     );
@@ -75,7 +91,8 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       return this.rows.length === 1 ? this.getChildren(this.rows[0]) : this.rows;
     }
     if ("repository" in row) {
-      return showsFolders() ? contentsOf(groupByFolder(row.files, row.repository.rootUri.path)) : groupList(row.files);
+      const files = this.onlyUnreviewed ? row.files.filter(isUnreviewed) : row.files;
+      return showsFolders() ? contentsOf(groupByFolder(files, row.repository.rootUri.path)) : groupList(files);
     }
     if ("folders" in row) {
       return contentsOf(row);
@@ -88,6 +105,8 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       const item = new vscode.TreeItem(row.name, vscode.TreeItemCollapsibleState.Expanded);
       item.resourceUri = vscode.Uri.file(row.path);
       item.id = "folder:" + row.path;
+      item.contextValue = "changedFolder";
+      item.checkboxState = checkbox(filesIn(row));
       item.iconPath = vscode.ThemeIcon.Folder;
       return item;
     }
@@ -105,6 +124,8 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       const folder = showsFolders() ? "" : folderBelow(file.path, parent.repository.rootUri.path);
       item.description = row.files.length + " files" + (folder && " \u00B7 " + folder);
       item.iconPath = new vscode.ThemeIcon("files");
+      item.contextValue = "changedGroup";
+      item.checkboxState = checkbox(row.files);
       return item;
     }
     const item = new vscode.TreeItem(nameOf(row.file.path), vscode.TreeItemCollapsibleState.None);
@@ -115,6 +136,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     item.resourceUri = row.uri;
     item.iconPath = vscode.ThemeIcon.File;
     item.contextValue = "changedFile";
+    item.checkboxState = checkbox([row]);
     item.command = { command: "vscode.open", title: "Open File", arguments: [row.uri] };
     return item;
   }
@@ -126,6 +148,129 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       ? this.git.toGitUri(original, commit)
       : vscode.Uri.from({ scheme: EMPTY_SCHEME, path: row.uri.path });
     await vscode.commands.executeCommand("vscode.diff", before, row.uri, `${nameOf(row.file.path)} (${label} \u2194 now)`);
+  }
+
+  /** Marks files as reviewed, or not. A folder or group stands for the files in it. */
+  async setReviewed(rows: Row[], reviewed: boolean): Promise<void> {
+    const files = new Set(rows.flatMap(filesIn));
+    let unreadable = 0;
+    for (const row of files) {
+      const state = this.reviews.of(row.parent.repository.rootUri);
+      if (!reviewed) {
+        removeReview(state, pathIn(row));
+        row.reviewed = false;
+        continue;
+      }
+      const [content, base] = await Promise.all([contentOf(row.uri), this.baseOf(row)]);
+      if (content && base) {
+        addReview(state, pathIn(row), content, base);
+        row.reviewed = true;
+      } else {
+        unreadable++;
+      }
+    }
+    await this.reviews.save();
+    this.show();
+    await this.refresh();
+    if (unreadable > 0) {
+      void vscode.window.showWarningMessage(unreadable === 1
+        ? "One file can't be read, so it can't be marked as reviewed."
+        : unreadable + " files can't be read, so they can't be marked as reviewed.");
+    }
+  }
+
+  showOnlyUnreviewed(only: boolean): void {
+    this.onlyUnreviewed = only;
+    void vscode.commands.executeCommand("setContext", "codeNotesMap.onlyUnreviewed", only);
+    this.show();
+  }
+
+  /** Hides files or folders. Called with the row under the mouse and all selected rows. */
+  async hide(row: Row, selected?: Row[]): Promise<void> {
+    for (const item of selected?.includes(row) ? selected : [row]) {
+      const files = filesIn(item);
+      const { repository } = files[0].parent;
+      const state = this.reviews.of(repository.rootUri);
+      if ("folders" in item) {
+        hide(state, item.path.slice(repository.rootUri.path.length + 1) + "/");
+        continue;
+      }
+      for (const file of files) {
+        hide(state, pathIn(file));
+      }
+    }
+    await this.reviews.save();
+    await this.refresh();
+  }
+
+  /** Asks which hidden files and folders to show again. */
+  async askUnhide(): Promise<void> {
+    const items: (vscode.QuickPickItem & { root: vscode.Uri })[] = [];
+    for (const { rootUri } of this.git?.repositories ?? []) {
+      for (const entry of this.reviews.of(rootUri).hidden) {
+        items.push({
+          label: nameOf(entry.replace(/\/$/, "")),
+          description: entry,
+          iconPath: entry.endsWith("/") ? vscode.ThemeIcon.Folder : vscode.ThemeIcon.File,
+          root: rootUri
+        });
+      }
+    }
+    const picked = await vscode.window.showQuickPick(items, {
+      title: "Show Hidden Files",
+      placeHolder: "Choose what to show again. The box at the top selects everything.",
+      canPickMany: true,
+      matchOnDescription: true
+    });
+    for (const { root, description } of picked ?? []) {
+      unhide(this.reviews.of(root), [description ?? ""]);
+    }
+    await this.reviews.save();
+    await this.refresh();
+  }
+
+  async unhideAll(): Promise<void> {
+    for (const { rootUri } of this.git?.repositories ?? []) {
+      this.reviews.of(rootUri).hidden = [];
+    }
+    await this.reviews.save();
+    await this.refresh();
+  }
+
+  private onChecked(event: vscode.TreeCheckboxChangeEvent<Row>): void {
+    for (const state of [vscode.TreeItemCheckboxState.Checked, vscode.TreeItemCheckboxState.Unchecked]) {
+      const rows = event.items.filter(function isInState(item) { return item[1] === state; });
+      if (rows.length > 0) {
+        void this.setReviewed(rows.map(function rowOf(item) { return item[0]; }), state === vscode.TreeItemCheckboxState.Checked);
+      }
+    }
+  }
+
+  private async baseOf(row: FileRow): Promise<string | undefined> {
+    const { repository, base } = row.parent;
+    return row.file.kind === "New" ? NO_FILE : this.bases.of(repository, base.commit, row.uri.with({ path: row.file.originalPath }));
+  }
+
+  /** Reads which files are still as they were when they were reviewed. Forgets the review of the others. */
+  private async readReviews(files: FileRow[]): Promise<void> {
+    let forgot = false;
+    for (const row of files) {
+      const reviewed = this.reviews.of(row.parent.repository.rootUri).reviewed;
+      const review = reviewed[pathIn(row)];
+      if (!review) {
+        continue;
+      }
+      const content = await contentOf(row.uri);
+      row.reviewed = isReviewed(review, content, await this.baseOf(row));
+      // The file can be reviewed again while this waits.
+      if (review.content !== content && reviewed[pathIn(row)] === review) {
+        delete reviewed[pathIn(row)];
+        forgot = true;
+      }
+    }
+    if (forgot) {
+      await this.reviews.save();
+    }
   }
 
   async refresh(): Promise<void> {
@@ -142,10 +287,17 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
         missingBase = true;
         continue;
       }
-      const row: RepositoryRow = { repository: repository, base: base, files: [] };
+      const row: RepositoryRow = { repository: repository, base: base, files: [], hidden: 0 };
+      const state = this.reviews.of(repository.rootUri);
       for (const file of await readFiles(repository, base)) {
-        row.files.push({ file: file, uri: repository.rootUri.with({ path: file.path }), parent: row });
+        const fileRow = { file: file, uri: repository.rootUri.with({ path: file.path }), parent: row, reviewed: false };
+        if (isHidden(state, pathIn(fileRow))) {
+          row.hidden++;
+        } else {
+          row.files.push(fileRow);
+        }
       }
+      await this.readReviews(row.files);
       rows.push(row);
     }
     if (request !== this.request) {
@@ -153,8 +305,27 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     }
     this.rows = rows.length > 1 ? rows.filter(hasFiles) : rows;
     this.view.description = this.rows.length === 1 ? "compared with " + this.rows[0].base.label : undefined;
-    this.view.message = this.rows.some(hasFiles) ? undefined : this.emptyMessage(missingBase);
+    this.missingBase = missingBase;
+    this.show();
+  }
+
+  private show(): void {
+    const files = this.rows.flatMap(filesOf);
+    const hidden = this.rows.reduce(function add(sum, row) { return sum + row.hidden; }, 0);
+    this.view.message = files.length + hidden > 0
+      ? progress(files.length - files.filter(isUnreviewed).length, files.length, hidden)
+      : this.emptyMessage(this.missingBase);
+    void vscode.commands.executeCommand("setContext", "codeNotesMap.hasHiddenFiles", this.hasHidden());
     this.changed.fire();
+  }
+
+  private hasHidden(): boolean {
+    for (const { rootUri } of this.git?.repositories ?? []) {
+      if (this.reviews.of(rootUri).hidden.length > 0) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private emptyMessage(missingBase: boolean): string {
@@ -264,7 +435,30 @@ function groupList(files: FileRow[]): Row[] {
 }
 
 function hasFiles(row: RepositoryRow): boolean {
-  return row.files.length > 0;
+  return row.files.length + row.hidden > 0;
+}
+
+function isUnreviewed(row: FileRow): boolean {
+  return !row.reviewed;
+}
+
+function filesIn(row: Row): FileRow[] {
+  if ("folders" in row) {
+    return [...row.folders.flatMap(filesIn), ...row.files];
+  }
+  return "files" in row ? row.files : [row];
+}
+
+function pathIn(row: FileRow): string {
+  return row.file.path.slice(row.parent.repository.rootUri.path.length + 1);
+}
+
+function checkbox(files: FileRow[]): vscode.TreeItem["checkboxState"] {
+  const reviewed = !files.some(isUnreviewed);
+  return {
+    state: reviewed ? vscode.TreeItemCheckboxState.Checked : vscode.TreeItemCheckboxState.Unchecked,
+    tooltip: reviewed ? "Reviewed" : "Mark as reviewed"
+  };
 }
 
 function filesOf(row: RepositoryRow): FileRow[] {

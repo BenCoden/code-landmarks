@@ -113,10 +113,69 @@ describe("changes", function () {
     }
   });
 
+  it("marks files as reviewed until their content changes", async function () {
+    await changes.setReviewed([changes.find("kept.cs"), changes.find("renamed.cs")], true);
+    assert.strictEqual(changes.snapshot().message, "2 of 3 reviewed");
+    changes.showOnlyUnreviewed(true);
+    assert.deepStrictEqual(changes.getChildren(), [changes.find("new.cs")]);
+    changes.showOnlyUnreviewed(false);
+
+    git("add", "src/kept.cs");
+    await status();
+    await changes.refresh();
+    assert.strictEqual(changes.find("kept.cs").reviewed, true, "staging keeps the mark");
+
+    write("src/kept.cs", "three\n");
+    await changes.refresh();
+    assert.strictEqual(changes.find("kept.cs").reviewed, false);
+    write("src/kept.cs", "two\n");
+    await changes.refresh();
+    assert.strictEqual(changes.find("kept.cs").reviewed, false, "a removed mark does not come back");
+    assert.strictEqual(changes.snapshot().message, "1 of 3 reviewed");
+  });
+
+  it("marks every file in a folder", async function () {
+    await vscode.commands.executeCommand("codeNotesMap.showChangesAsFolders");
+    const folder = changes.getChildren()[0];
+    assert.strictEqual(changes.getTreeItem(folder).checkboxState.state, vscode.TreeItemCheckboxState.Unchecked);
+    changes.onChecked({ items: [[folder, vscode.TreeItemCheckboxState.Checked]] });
+    await waitFor(function all() { return changes.snapshot().message === "2 of 3 reviewed"; });
+    assert.strictEqual(changes.getTreeItem(changes.getChildren()[0]).checkboxState.state, vscode.TreeItemCheckboxState.Checked);
+  });
+
+  it("hides files and folders until they are shown again", async function () {
+    await vscode.commands.executeCommand("codeNotesMap.hideFile", changes.getChildren()[0]);
+    assert.strictEqual(changes.snapshot().message, "0 of 1 reviewed, 2 hidden");
+    await vscode.commands.executeCommand("codeNotesMap.hideFile", changes.find("new.cs"));
+    assert.strictEqual(changes.snapshot().message, "All 3 changed files are hidden.");
+    write("src/another.cs", "x\n");
+    await status();
+    await changes.refresh();
+    assert.strictEqual(changes.snapshot().message, "All 4 changed files are hidden.");
+    fs.rmSync(path.join(root, "src/another.cs"));
+    await status();
+    await vscode.commands.executeCommand("codeNotesMap.showAllHiddenFiles");
+    assert.strictEqual(changes.snapshot().message, "2 of 3 reviewed");
+    await vscode.commands.executeCommand("codeNotesMap.showChangesAsList");
+  });
+
   it("compares with the main branch", async function () {
     await vscode.commands.executeCommand("codeNotesMap.compareWithMainBranch");
     await waitFor(shows("committed.cs | New", "new.cs | New", "kept.cs | Changed \u00B7 src", "renamed.cs | Renamed from old.cs \u00B7 src"));
     assert.strictEqual(changes.snapshot().description, "compared with main");
+    // The whole change of kept.cs is the one that was reviewed, so the mark stays after a commit too.
+    assert.strictEqual(changes.find("kept.cs").reviewed, true);
+    git("commit", "-m", "third", "--", "src/kept.cs");
+    await status();
+    await changes.refresh();
+    assert.strictEqual(changes.find("kept.cs").reviewed, true);
+    write("committed.cs", "committed on the branch\nand changed\n");
+    await vscode.commands.executeCommand("codeNotesMap.compareWithLastCommit");
+    await waitFor(function listed() { return changes.find("committed.cs")?.file.kind === "Changed"; });
+    await changes.setReviewed([changes.find("committed.cs")], true);
+    await vscode.commands.executeCommand("codeNotesMap.compareWithMainBranch");
+    await waitFor(function listed() { return changes.find("committed.cs")?.file.kind === "New"; });
+    assert.strictEqual(changes.find("committed.cs").reviewed, false, "the part from earlier commits was not reviewed");
     await vscode.workspace.getConfiguration("codeNotesMap").update("mainBranch", "missing", vscode.ConfigurationTarget.Global);
     await waitFor(function explains() { return changes.snapshot().message?.startsWith("No main branch found"); });
   });

@@ -8,6 +8,7 @@ import { Note } from "./noteModel";
 import { Notes } from "./notes";
 import { NoteStore } from "./noteStore";
 import { NotesView } from "./notesView";
+import { ReviewStore } from "./reviewStore";
 import { SymbolSource } from "./symbolSource";
 
 let map: MapView;
@@ -31,7 +32,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
   notes = new Notes(new NoteStore(memory), source);
   map = new MapView(source, marks, notes);
   notesView = new NotesView(context.extensionUri, notes, map, source);
-  changes = new ChangesView();
+  changes = new ChangesView(new ReviewStore(memory));
   context.subscriptions.push(
     source,
     marks,
@@ -52,6 +53,11 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.addNoteToProject", addNoteToProject),
     vscode.commands.registerCommand("codeNotesMap.openDiff", changes.openDiff, changes),
     vscode.commands.registerCommand("codeNotesMap.refreshChanges", changes.refresh, changes),
+    vscode.commands.registerCommand("codeNotesMap.hideFile", changes.hide, changes),
+    vscode.commands.registerCommand("codeNotesMap.showHiddenFiles", changes.askUnhide, changes),
+    vscode.commands.registerCommand("codeNotesMap.showAllHiddenFiles", changes.unhideAll, changes),
+    vscode.commands.registerCommand("codeNotesMap.showOnlyUnreviewed", changes.showOnlyUnreviewed.bind(changes, true)),
+    vscode.commands.registerCommand("codeNotesMap.showReviewed", changes.showOnlyUnreviewed.bind(changes, false)),
     vscode.commands.registerCommand("codeNotesMap.compareWithLastCommit", compareWithLastCommit),
     vscode.commands.registerCommand("codeNotesMap.compareWithMainBranch", compareWithMainBranch),
     vscode.commands.registerCommand("codeNotesMap.showChangesAsList", showChangesAsList),

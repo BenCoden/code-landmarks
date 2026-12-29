@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+- Review your code in the Changes section: check a file, a folder, or a group to mark it as reviewed. If the file changes again, the mark is removed. The top of the section shows how many files are reviewed.
+- Hide files and folders you don't need to review. They stay hidden when they change again, until you show them with the eye button.
+- A button shows only the files not reviewed yet.
+
 ## 0.6.0
 - The Changes section groups files in the same folder that share a name, such as `Order.cs`, `Order.xsd`, and `Order.Designer.cs`.
 
