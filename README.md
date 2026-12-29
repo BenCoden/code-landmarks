@@ -2,6 +2,12 @@
 
 Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights. It is all still there when you reopen the file.
 
+![The side panel with the map, two sticky notes, and the changed files, next to code with colored methods and highlights](docs/images/overview-dark.png)
+
+The same file in a light theme:
+
+![The map, notes, and colored code in a light theme](docs/images/overview-light.png)
+
 [Install from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=bencoden.code-notes-map)
 
 ## Features
