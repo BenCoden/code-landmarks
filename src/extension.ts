@@ -139,7 +139,7 @@ function showFilter(): void {
   const before = map.currentFilter();
   const input = vscode.window.createInputBox();
   input.title = "Filter Map";
-  input.placeholder = "Part of a name";
+  input.placeholder = "Part of a name or an XML attribute";
   input.value = before;
   let accepted = false;
   function onAccept(): void {

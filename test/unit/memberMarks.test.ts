@@ -53,6 +53,19 @@ describe("memberMarks", function () {
     assert.deepStrictEqual(marks.map(nameOf), ["Submit"]);
   });
 
+  it("stays on the same one of several members with the same name", function () {
+    const before = nodes(method("Property", 5), method("Property", 8), method("Property", 11));
+    const marks: MemberMark[] = [{ id: before[0].id }, { id: before[1].id }];
+    matchMembers(marks, before);
+    for (const mark of marks) {
+      shiftMember(mark, { range: { start: { line: 4, character: 0 }, end: { line: 4, character: 0 } }, text: "\n\n\n" });
+    }
+    const after = nodes(method("Property", 5), method("Property", 8), method("Property", 11), method("Property", 14));
+    assert.strictEqual(matchMembers(marks, after), true);
+    assert.deepStrictEqual(marks.map(function idOf(mark) { return mark.id; }), [after[1].id, after[2].id]);
+    assert.deepStrictEqual(marks.map(function lineOf(mark) { return mark.node?.symbol.range.start.line; }), [8, 11]);
+  });
+
   it("does not take over a member that has its own color", function () {
     const before = nodes(method("Submit", 5), method("Cancel", 8));
     const marks = [...marksFor("Submit", before), ...marksFor("Cancel", before)];

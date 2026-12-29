@@ -10,9 +10,10 @@ Click the Code Notes icon in the activity bar to open the map and your notes.
 
 - **Map**: the types and members in the open file, nested the way the code is, with their parameters and types.
 - **Regions**: in C#, members are grouped by the `#region` they are in. The button at the top of the map turns this off and on. Regions inside a method are not shown.
+- **XML attributes**: in XML, each element shows its attributes, with `name`, `id`, and `key` first. Hover over a row to see all of them.
 - **Jump**: click a member or a region to go to it.
 - **Follow the cursor**: the map selects the member you are in as you move.
-- **Sort and filter**: sort by position, name, or kind from the **...** menu, or filter by part of a name.
+- **Sort and filter**: sort by position, name, or kind from the **...** menu, or filter by part of a name or an XML attribute.
 - **Colors**: right-click a member in the map, or in the editor, to give it a color. It shows on the map, behind the code, and in the scroll bar.
 - **Highlights**: select code, right-click, and pick a color. To change or remove a highlight, right-click inside it.
 - **Sticky notes**: right-click in the editor and choose **Add Note**, or right-click a member in the map. A note can belong to a member, a line, a file, or the whole project.
@@ -25,7 +26,7 @@ Notes, colors, and highlights stay with their code as you edit. If the code of a
 
 Notes, marks, and hidden files are kept on your machine by VS Code, separately for each folder or workspace you open, and your source files are never changed. If you move or rename the folder itself, VS Code treats it as a new one and they don't come along.
 
-The map uses the language extension you have installed for the file, such as [C#](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) for `.cs` files. C# files with only top-level statements have no map, because the C# extension reports nothing for them.
+The map uses the language extension you have installed for the file, such as [C#](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) for `.cs` files or [XML](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-xml) for `.xml` files. C# files with only top-level statements have no map, because the C# extension reports nothing for them.
 
 There are no accounts, license keys, or telemetry.
 

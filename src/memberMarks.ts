@@ -17,13 +17,25 @@ export function matchMembers(marks: MemberMark[], nodes: MapNode[]): boolean {
   index(nodes, byId, byPosition);
   // The id each member had before. Marks that shared a member stay together when it is renamed.
   const taken = new Map<string, string>();
+  let renamed = false;
+  // Among members with the same name, such as XML elements, the number in the id shifts when one is added or removed.
   for (const mark of marks) {
-    mark.node = byId.get(mark.id);
+    const node = mark.nameAt && byPosition.get(positionKey(mark.nameAt));
+    mark.node = node && withoutNumbers(node.id) === withoutNumbers(mark.id) ? node : undefined;
     if (mark.node) {
-      taken.set(mark.id, mark.id);
+      taken.set(mark.node.id, mark.id);
+      renamed ||= mark.id !== mark.node.id;
+      mark.id = mark.node.id;
     }
   }
-  let renamed = false;
+  for (const mark of marks) {
+    if (!mark.node && (taken.get(mark.id) ?? mark.id) === mark.id) {
+      mark.node = byId.get(mark.id);
+      if (mark.node) {
+        taken.set(mark.id, mark.id);
+      }
+    }
+  }
   for (const mark of marks) {
     if (!mark.node && mark.nameAt) {
       const candidate = byPosition.get(positionKey(mark.nameAt));
@@ -56,6 +68,10 @@ function index(nodes: MapNode[], byId: Map<string, MapNode>, byPosition: Map<str
     byPosition.set(positionKey(node.symbol.nameRange.start), node);
     index(node.children, byId, byPosition);
   }
+}
+
+function withoutNumbers(id: string): string {
+  return id.replace(/#\d+(?=\/|$)/g, "");
 }
 
 function positionKey(position: Position): string {

@@ -167,4 +167,41 @@ describe("code map", function () {
       await marks.colorMember(editor.document, map.find("Total"), "none");
     });
   });
+
+  it("shows XML attributes, updates them, and keeps the color of an element", async function () {
+    const marks = (await vscode.extensions.getExtension("bencoden.code-notes-map").activate()).marks;
+    // The tests run without the XML extension. This finds the elements that start a line.
+    const provider = vscode.languages.registerDocumentSymbolProvider("xml", {
+      provideDocumentSymbols: function provide(document) {
+        const found = [];
+        for (const match of document.getText().matchAll(/(?<=^ *)<(\w+)[^>]*>/gm)) {
+          const range = new vscode.Range(document.positionAt(match.index), document.positionAt(match.index + match[0].length));
+          found.push(new vscode.DocumentSymbol(match[1], "", vscode.SymbolKind.Field, range, range));
+        }
+        return found;
+      }
+    });
+    function row(name) {
+      return map.getChildren().find(function matches(node) { return map.getTreeItem(node).description.includes(name); });
+    }
+    const editor = await open("theme.xml");
+    await waitFor(function loaded() { return row("Height"); });
+    assert.strictEqual(map.getTreeItem(row("Height")).description, "name=\"Height\" value=\"24\"");
+    assert.ok(map.getTreeItem(row("BackColor")).description.startsWith("name=\"BackColor\" type="));
+    assert.match(map.getTreeItem(row("BackColor")).tooltip, /\n\ntype="System.Drawing.Color"\nvalue='a "quoted" > b &amp; c'\nname="BackColor"$/);
+    await marks.colorMember(editor.document, row("Height"), "green");
+    const line = row("Height").symbol.range.start.line;
+    await editor.edit(function change(edit) {
+      edit.replace(editor.document.lineAt(line).range, "    <Property name=\"Height\" value=\"30\" />");
+    });
+    await waitFor(function updated() { return row("value=\"30\""); });
+    assert.strictEqual(marks.memberColor(editor.document, row("Height")), "green");
+    await editor.edit(function add(edit) { edit.insert(new vscode.Position(line - 1, 0), "    <Property name=\"Left\" />\n"); });
+    await waitFor(function added() { return row("Left"); });
+    assert.strictEqual(marks.memberColor(editor.document, row("Height")), "green");
+    assert.strictEqual(marks.memberColor(editor.document, row("Width")), undefined);
+    await marks.colorMember(editor.document, row("Height"), "none");
+    await vscode.commands.executeCommand("workbench.action.files.revert");
+    provider.dispose();
+  });
 });
