@@ -15,7 +15,7 @@ C# is tested first. Other languages work when their VS Code extension reports do
 
 ## The Panel
 
-Code Landmarks gets one icon in the activity bar. The panel has two sections.
+The extension gets one icon in the activity bar, labeled Code Notes. The panel has two sections.
 
 ![Mockup of the panel](mockup.png)
 

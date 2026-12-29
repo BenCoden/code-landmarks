@@ -1,13 +1,13 @@
 # Publishing to the VS Code Marketplace
 
-Status: not published yet. The first release will be 0.1.0. Its address will be https://marketplace.visualstudio.com/items?itemName=bencoden.code-landmarks.
+Status: not published yet. The first release will be 0.1.0. Its address will be https://marketplace.visualstudio.com/items?itemName=bencoden.code-notes-map.
 
 An extension name can't be changed or reused after it is published and removed, so confirm the name before 0.1.0.
 
 ## 1. Test Locally
 
-1. Download the `code-landmarks-vsix` artifact from the latest CI run and unzip it.
-2. Run `code --install-extension code-landmarks.vsix`.
+1. Download the `code-notes-map-vsix` artifact from the latest CI run and unzip it.
+2. Run `code --install-extension code-notes-map.vsix`.
 3. Check each feature listed in the changelog for the release.
 
 ## 2. Trusted Publishing Policy
@@ -16,9 +16,9 @@ On the `bencoden` publisher, open Trusted Publishing, expand Create, and enter:
 
 | Field | Value |
 |---|---|
-| Policy name | `Code Landmarks publish` |
+| Policy name | `Code Notes Map publish` |
 | Repository owner | `BenCoden` |
-| Repository | `code-landmarks` |
+| Repository | `code-notes-map` |
 | Workflow | `publish.yml` |
 | Environment | leave empty |
 
