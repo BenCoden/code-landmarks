@@ -1,0 +1,63 @@
+import * as assert from "node:assert";
+import { buildMap, MapNode, MapSymbol } from "../../src/mapModel";
+import { matchMembers, MemberMark, shiftMember } from "../../src/memberMarks";
+
+function method(name: string, line: number, detail = "()"): MapSymbol {
+  const range = { start: { line: line, character: 4 }, end: { line: line + 2, character: 1 } };
+  return { name: name, detail: detail, kind: "Method", range: range, nameRange: range, children: [] };
+}
+
+function nodes(...symbols: MapSymbol[]): MapNode[] {
+  return buildMap(symbols, "position", "");
+}
+
+function marksFor(name: string, from: MapNode[]): MemberMark[] {
+  const node = from.find(function matches(n) { return n.symbol.name === name; });
+  const marks: MemberMark[] = [{ id: node!.id, color: "yellow" }];
+  matchMembers(marks, from);
+  return marks;
+}
+
+function nameOf(mark: MemberMark): string | undefined {
+  return mark.node?.symbol.name;
+}
+
+describe("memberMarks", function () {
+  it("follows a member that moves to another line", function () {
+    const marks = marksFor("Submit", nodes(method("Submit", 5)));
+    assert.strictEqual(matchMembers(marks, nodes(method("Cancel", 5), method("Submit", 20))), false);
+    assert.strictEqual(marks[0].node?.symbol.range.start.line, 20);
+  });
+
+  it("follows a renamed member and one whose parameters changed", function () {
+    const marks = marksFor("Submit", nodes(method("Submit", 5)));
+    assert.strictEqual(matchMembers(marks, nodes(method("Send", 5))), true);
+    assert.strictEqual(marks[0].node?.symbol.name, "Send");
+    assert.strictEqual(matchMembers(marks, nodes(method("Send", 5, "(int)"))), true);
+    assert.strictEqual(marks[0].node?.symbol.detail, "(int)");
+  });
+
+  it("follows a rename below an edit that has not been scanned yet", function () {
+    const marks = marksFor("Submit", nodes(method("Submit", 5)));
+    shiftMember(marks[0], { range: { start: { line: 1, character: 0 }, end: { line: 1, character: 0 } }, text: "\n\n" });
+    matchMembers(marks, nodes(method("Cancel", 5), method("Send", 7)));
+    assert.strictEqual(marks[0].node?.symbol.name, "Send");
+  });
+
+  it("does not move the color to the next member when its own is deleted", function () {
+    const marks = marksFor("Submit", nodes(method("Submit", 5), method("Cancel", 8)));
+    shiftMember(marks[0], { range: { start: { line: 5, character: 0 }, end: { line: 8, character: 0 } }, text: "" });
+    matchMembers(marks, nodes(method("Cancel", 5)));
+    assert.deepStrictEqual(marks.map(nameOf), [undefined]);
+    matchMembers(marks, nodes(method("Submit", 5), method("Cancel", 8)));
+    assert.deepStrictEqual(marks.map(nameOf), ["Submit"]);
+  });
+
+  it("does not take over a member that has its own color", function () {
+    const before = nodes(method("Submit", 5), method("Cancel", 8));
+    const marks = [...marksFor("Submit", before), ...marksFor("Cancel", before)];
+    matchMembers(marks, nodes(method("Cancel", 5)));
+    assert.strictEqual(marks[0].node, undefined);
+    assert.strictEqual(marks[1].node?.symbol.name, "Cancel");
+  });
+});

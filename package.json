@@ -1,8 +1,8 @@
 {
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
-  "description": "See the classes and methods in the open file in a side panel and jump to them. Sticky notes, colors, and highlights are coming next.",
-  "version": "0.1.0",
+  "description": "See the classes and methods in the open file in a side panel and jump to them. Give members a color and highlight code. Sticky notes are coming next.",
+  "version": "0.2.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -34,7 +34,9 @@
   ],
   "icon": "media/icon.png",
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [
@@ -91,6 +93,26 @@
         "command": "codeNotesMap.sortByKind",
         "title": "Sort Map by Kind",
         "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.colorMember",
+        "title": "Color...",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.colorMemberAtCursor",
+        "title": "Color Member...",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.highlight",
+        "title": "Highlight...",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.clearFile",
+        "title": "Remove All Colors and Highlights from File",
+        "category": "Code Notes"
       }
     ],
     "menus": {
@@ -134,6 +156,29 @@
         {
           "command": "codeNotesMap.clearFilter",
           "when": "codeNotesMap.filtered"
+        },
+        {
+          "command": "codeNotesMap.colorMember",
+          "when": "false"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "codeNotesMap.colorMember",
+          "when": "view == codeNotesMap.map",
+          "group": "1_mark@1"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "codeNotesMap.highlight",
+          "when": "editorTextFocus && resourceScheme != output",
+          "group": "5_codeNotesMap@1"
+        },
+        {
+          "command": "codeNotesMap.colorMemberAtCursor",
+          "when": "editorTextFocus && resourceScheme != output",
+          "group": "5_codeNotesMap@2"
         }
       ]
     },
@@ -161,7 +206,59 @@
           "description": "Select the member under the cursor in the map."
         }
       }
-    }
+    },
+    "colors": [
+      {
+        "id": "codeNotesMap.yellow",
+        "description": "Yellow for map rows, the scroll bar, and the edge of a colored member.",
+        "defaults": {
+          "dark": "#FFD34D",
+          "light": "#946C00",
+          "highContrast": "#FFD34D",
+          "highContrastLight": "#946C00"
+        }
+      },
+      {
+        "id": "codeNotesMap.green",
+        "description": "Green for map rows, the scroll bar, and the edge of a colored member.",
+        "defaults": {
+          "dark": "#5FD378",
+          "light": "#2E7D3A",
+          "highContrast": "#5FD378",
+          "highContrastLight": "#2E7D3A"
+        }
+      },
+      {
+        "id": "codeNotesMap.cyan",
+        "description": "Cyan for map rows, the scroll bar, and the edge of a colored member.",
+        "defaults": {
+          "dark": "#4DD0E1",
+          "light": "#00728A",
+          "highContrast": "#4DD0E1",
+          "highContrastLight": "#00728A"
+        }
+      },
+      {
+        "id": "codeNotesMap.pink",
+        "description": "Pink for map rows, the scroll bar, and the edge of a colored member.",
+        "defaults": {
+          "dark": "#FF8AB4",
+          "light": "#B3275F",
+          "highContrast": "#FF8AB4",
+          "highContrastLight": "#B3275F"
+        }
+      },
+      {
+        "id": "codeNotesMap.purple",
+        "description": "Purple for map rows, the scroll bar, and the edge of a colored member.",
+        "defaults": {
+          "dark": "#BB9AF7",
+          "light": "#6C3FC0",
+          "highContrast": "#BB9AF7",
+          "highContrastLight": "#6C3FC0"
+        }
+      }
+    ]
   },
   "scripts": {
     "build": "node esbuild.mjs",

@@ -14,8 +14,6 @@ See the structure of the open file and jump around it.
 - Sort and filter the map ([#4](https://github.com/BenCoden/code-notes-map/issues/4))
 - Check the map against real C# files ([#5](https://github.com/BenCoden/code-notes-map/issues/5))
 
-## Next
-
 ### 0.2: Colors and highlights
 
 Make the important code stand out.
@@ -23,6 +21,8 @@ Make the important code stand out.
 - Give a member a color ([#12](https://github.com/BenCoden/code-notes-map/issues/12))
 - Highlight selected code ([#13](https://github.com/BenCoden/code-notes-map/issues/13))
 - Keep colors and highlights after reopening ([#14](https://github.com/BenCoden/code-notes-map/issues/14))
+
+## Next
 
 ### 0.3: Sticky notes
 

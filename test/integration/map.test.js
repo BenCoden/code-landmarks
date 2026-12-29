@@ -64,6 +64,24 @@ describe("code map", function () {
     await waitFor(function selected() { return map.snapshot().selected === "createService"; });
   });
 
+  it("selects the member when the cursor is in its indentation", async function () {
+    const editor = await open("orders.ts");
+    moveTo(editor, 13);
+    await waitFor(function selected() { return map.snapshot().selected === "createService"; });
+    editor.selection = new vscode.Selection(8, 0, 8, 0);
+    await waitFor(function selected() { return map.snapshot().selected === "submit"; });
+  });
+
+  it("ends on the right member after quick moves", async function () {
+    const editor = await open("orders.ts");
+    for (const line of [13, 4, 9, 4, 13, 4, 9]) {
+      moveTo(editor, line);
+      await new Promise(function wait(resolve) { setTimeout(resolve, 5); });
+    }
+    await new Promise(function wait(resolve) { setTimeout(resolve, 500); });
+    assert.strictEqual(map.snapshot().selected, "submit");
+  });
+
   it("stops following the cursor when the setting is off", async function () {
     const editor = await open("orders.ts");
     moveTo(editor, 13);

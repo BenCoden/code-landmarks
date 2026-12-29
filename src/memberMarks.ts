@@ -1,0 +1,63 @@
+// Matches colored members to the code. No VS Code API calls, so it can be unit tested.
+import { shiftPosition, TextChange } from "./anchor";
+import { comparePositions, MapNode, Position } from "./mapModel";
+
+export interface MemberMark {
+  id: string;
+  color: string;
+  /** The matching member in the open file. Undefined when it can't be found. */
+  node?: MapNode;
+  /** Where the member's name is now. Used to recognize it after a rename. */
+  nameAt?: Position;
+}
+
+/** Links marks to members, and follows members renamed since the last call. Returns true when an id changed. */
+export function matchMembers(marks: MemberMark[], nodes: MapNode[]): boolean {
+  const byId = new Map<string, MapNode>();
+  const byPosition = new Map<string, MapNode>();
+  index(nodes, byId, byPosition);
+  const taken = new Set<string>();
+  for (const mark of marks) {
+    mark.node = byId.get(mark.id);
+    if (mark.node) {
+      taken.add(mark.id);
+    }
+  }
+  let renamed = false;
+  for (const mark of marks) {
+    if (!mark.node && mark.nameAt) {
+      const candidate = byPosition.get(positionKey(mark.nameAt));
+      if (candidate && !taken.has(candidate.id)) {
+        mark.id = candidate.id;
+        mark.node = candidate;
+        taken.add(candidate.id);
+        renamed = true;
+      }
+    }
+    if (mark.node) {
+      mark.nameAt = mark.node.symbol.nameRange.start;
+    }
+  }
+  return renamed;
+}
+
+export function shiftMember(mark: MemberMark, change: TextChange): void {
+  // An edit that starts exactly at the name is a rename, so the name stays where it is.
+  if (!mark.nameAt || comparePositions(mark.nameAt, change.range.start) <= 0) {
+    return;
+  }
+  const removed = comparePositions(mark.nameAt, change.range.end) < 0;
+  mark.nameAt = removed ? undefined : shiftPosition(mark.nameAt, change);
+}
+
+function index(nodes: MapNode[], byId: Map<string, MapNode>, byPosition: Map<string, MapNode>): void {
+  for (const node of nodes) {
+    byId.set(node.id, node);
+    byPosition.set(positionKey(node.symbol.nameRange.start), node);
+    index(node.children, byId, byPosition);
+  }
+}
+
+function positionKey(position: Position): string {
+  return position.line + ":" + position.character;
+}
