@@ -66,6 +66,27 @@ describe("memberMarks", function () {
     assert.deepStrictEqual(marks.map(function lineOf(mark) { return mark.node?.symbol.range.start.line; }), [8, 11]);
   });
 
+  it("does not pass to the next member with the same name when its own is deleted", function () {
+    const before = nodes(method("Property", 5), method("Property", 8));
+    const marks: MemberMark[] = [{ id: before[0].id }];
+    matchMembers(marks, before);
+    shiftMember(marks[0], { range: { start: { line: 5, character: 0 }, end: { line: 8, character: 0 } }, text: "" });
+    matchMembers(marks, nodes(method("Property", 5)));
+    assert.deepStrictEqual(marks.map(nameOf), [undefined]);
+    marks[0].nameAt = { line: 5, character: 4 };
+    matchMembers(marks, before);
+    assert.strictEqual(marks[0].node?.symbol.range.start.line, 5);
+  });
+
+  it("is removed with its member when the deletion starts at the name", function () {
+    const before = nodes(method("Property", 5), method("Property", 8));
+    const marks: MemberMark[] = [{ id: before[0].id }];
+    matchMembers(marks, before);
+    shiftMember(marks[0], { range: { start: { line: 5, character: 4 }, end: { line: 8, character: 4 } }, text: "" });
+    matchMembers(marks, nodes(method("Property", 5)));
+    assert.strictEqual(marks[0].node, undefined);
+  });
+
   it("does not take over a member that has its own color", function () {
     const before = nodes(method("Submit", 5), method("Cancel", 8));
     const marks = [...marksFor("Submit", before), ...marksFor("Cancel", before)];

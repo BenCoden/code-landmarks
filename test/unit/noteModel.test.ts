@@ -1,5 +1,5 @@
 import * as assert from "node:assert";
-import { anchorLine, groupByFile, groupForCursor, locateLine, NotePlace, PlacedNote } from "../../src/noteModel";
+import { anchorLine, anchorMember, groupByFile, groupForCursor, locateLine, locateMember, NotePlace, PlacedNote } from "../../src/noteModel";
 
 function placed(id: string, place: NotePlace, uri: string | undefined, line?: number, insideOf?: string): PlacedNote {
   return { note: { id: id, place: place, text: id, color: "yellow", uri: uri }, line: line, insideOf: insideOf, unattached: false };
@@ -21,6 +21,33 @@ describe("noteModel", function () {
   it("does not guess between two equal lines", function () {
     const anchor = anchorLine(["a", "save();", "b"], 1, 0);
     assert.strictEqual(locateLine(["x", "x", "save();", "y", "save();"], anchor), undefined);
+  });
+
+  describe("the line of a member", function () {
+    const file = ["<Button>", "  <P Width/>", "  <P Height/>", "</Button>", "<Text>", "  <P Width/>", "  <P Border/>", "</Text>"];
+
+    function find(line: number, document: string[]): number | undefined {
+      return locateMember(document, anchorMember(file, line, 2))?.start.line;
+    }
+
+    it("is found after other lines are added, removed, or changed", function () {
+      assert.strictEqual(find(5, ["<!-- new -->", ...file]), 6);
+      assert.strictEqual(find(2, file.filter(function keep(_, line) { return line !== 1; })), 1);
+      assert.strictEqual(find(2, file.with(1, "  <P Left/>")), 2);
+    });
+
+    it("is found when only that line changed", function () {
+      assert.strictEqual(find(6, file.with(6, "  <P Border=2/>")), 6);
+    });
+
+    it("is not mistaken for an equal line somewhere else", function () {
+      assert.strictEqual(find(1, file.filter(function keep(_, line) { return line !== 1; })), undefined);
+      assert.strictEqual(find(5, file.filter(function keep(_, line) { return line !== 5; })), undefined);
+    });
+
+    it("is not guessed when it is gone", function () {
+      assert.strictEqual(find(2, file.filter(function keep(_, line) { return line !== 2; })), undefined);
+    });
   });
 
   it("puts the notes for the cursor first, then the file, the project, and the rest", function () {

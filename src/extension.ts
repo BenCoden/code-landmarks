@@ -11,6 +11,7 @@ import { NoteStore } from "./noteStore";
 import { NotesView } from "./notesView";
 import { ReviewEditor } from "./reviewEditor";
 import { ReviewStore } from "./reviewStore";
+import { Sharing } from "./sharing";
 import { SymbolSource } from "./symbolSource";
 
 let map: MapView;
@@ -30,11 +31,13 @@ interface Parts {
 export function activate(context: vscode.ExtensionContext): Parts {
   const memory = vscode.workspace.workspaceFolders ? context.workspaceState : context.globalState;
   const source = new SymbolSource();
-  marks = new Marks(new MarkStore(memory), source);
+  const markStore = new MarkStore(memory);
+  marks = new Marks(markStore, source);
   notes = new Notes(new NoteStore(memory), source);
   map = new MapView(source, marks, notes);
   notesView = new NotesView(context.extensionUri, notes, map, source);
   changes = new ChangesView(new ReviewStore(memory));
+  const sharing = new Sharing(notes, marks, markStore);
   const reviewEditor = new ReviewEditor(changes);
   context.subscriptions.push(
     source,
@@ -55,6 +58,8 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.addNoteToLine", addNoteToLine),
     vscode.commands.registerCommand("codeNotesMap.addNoteToFile", addNoteToFile),
     vscode.commands.registerCommand("codeNotesMap.addNoteToProject", addNoteToProject),
+    vscode.commands.registerCommand("codeNotesMap.export", sharing.exportAll, sharing),
+    vscode.commands.registerCommand("codeNotesMap.import", sharing.importAll, sharing),
     vscode.commands.registerCommand("codeNotesMap.openDiff", changes.openDiff, changes),
     vscode.commands.registerCommand("codeNotesMap.refreshChanges", refreshChanges),
     vscode.commands.registerCommand("codeNotesMap.hideFile", changes.hide, changes),
