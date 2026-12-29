@@ -1,6 +1,6 @@
 {
-  "name": "code-landmarks",
-  "displayName": "Code Landmarks",
+  "name": "code-notes-map",
+  "displayName": "Code Notes & Map",
   "description": "A code map with sticky notes: see the classes and methods in a file, jump to them, color the important ones, and pin notes to your code.",
   "version": "0.0.1",
   "publisher": "bencoden",
@@ -8,11 +8,11 @@
   "preview": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/BenCoden/code-landmarks.git"
+    "url": "https://github.com/BenCoden/code-notes-map.git"
   },
-  "homepage": "https://github.com/BenCoden/code-landmarks#readme",
+  "homepage": "https://github.com/BenCoden/code-notes-map#readme",
   "bugs": {
-    "url": "https://github.com/BenCoden/code-landmarks/issues"
+    "url": "https://github.com/BenCoden/code-notes-map/issues"
   },
   "sponsor": {
     "url": "https://github.com/sponsors/BenCoden"

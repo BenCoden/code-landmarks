@@ -25,6 +25,6 @@ body:
   - type: textarea
     id: settings
     attributes:
-      label: Code Landmarks settings
-      description: Any codeLandmarks.* settings you changed.
+      label: Code Notes & Map settings
+      description: Any codeNotesMap.* settings you changed.
       render: json
