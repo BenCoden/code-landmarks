@@ -76,14 +76,13 @@ Stay quick and readable everywhere.
 
 - Stay fast on very large files ([#16](https://github.com/BenCoden/code-notes-map/issues/16))
 - Work with light, dark, and high contrast themes ([#17](https://github.com/BenCoden/code-notes-map/issues/17))
+- Add screenshots to the README ([#18](https://github.com/BenCoden/code-notes-map/issues/18))
 
 ## Next
 
 ### 1.0: Full release
 
-Move from pre-release to a full release.
-
-- Add screenshots to the README ([#18](https://github.com/BenCoden/code-notes-map/issues/18))
+Move from pre-release to a full release. The planned tasks are done. What is left is a final check.
 
 ### Later
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.12.2
+- Added screenshots to the README, in a dark and a light theme.
+
 ## 0.12.1
 - Fixed the line of a highlight hiding underscores, as in `_store`. The line is now above the text.
 
