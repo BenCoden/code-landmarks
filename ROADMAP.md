@@ -57,6 +57,12 @@ Tell XML elements with the same name apart.
 
 - Show XML attributes on the map ([#43](https://github.com/BenCoden/code-notes-map/issues/43))
 
+### 0.10: Review by line
+
+Review a long change one part at a time.
+
+- Review changes by line as well as by file and folder ([#45](https://github.com/BenCoden/code-notes-map/issues/45))
+
 ## Next
 
 ### 1.0: Full release
@@ -79,4 +85,3 @@ Ideas without a planned version.
 - Dim C# attributes ([#22](https://github.com/BenCoden/code-notes-map/issues/22))
 - Show XML comments on the map ([#28](https://github.com/BenCoden/code-notes-map/issues/28))
 - Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
-- Review changes by line as well as by file and folder ([#45](https://github.com/BenCoden/code-notes-map/issues/45))

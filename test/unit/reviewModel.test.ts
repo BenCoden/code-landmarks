@@ -21,6 +21,17 @@ describe("reviewModel", function () {
     assert.strictEqual(isReviewed(state.reviewed["a.cs"], "v4", "v1"), false);
   });
 
+  it("drops the oldest reviews when there are very many", function () {
+    const state = emptyReview();
+    for (let i = 0; i < 2001; i++) {
+      addReview(state, "file" + i, "v2", "v1");
+      addReview(state, "file0", "v2", "v1");
+    }
+    assert.strictEqual(Object.keys(state.reviewed).length, 2000);
+    assert.ok(state.reviewed["file0"]);
+    assert.strictEqual(state.reviewed["file1"], undefined);
+  });
+
   it("hides files, and everything in a hidden folder", function () {
     const state = emptyReview();
     hide(state, "gen/a.cs");

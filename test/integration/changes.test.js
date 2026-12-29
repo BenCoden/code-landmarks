@@ -181,6 +181,114 @@ describe("changes", function () {
     await waitFor(function explains() { return changes.snapshot().message?.startsWith("No main branch found"); });
   });
 
+  describe("by line", function () {
+    let editor;
+
+    async function open(name) {
+      editor = await vscode.window.showTextDocument(vscode.Uri.file(path.join(root, name)));
+    }
+
+    async function mark(command, first, last = first) {
+      editor.selection = new vscode.Selection(first, 0, last, 1);
+      await vscode.commands.executeCommand("codeNotesMap." + command);
+    }
+
+    function describeRow(row) {
+      const item = changes.getTreeItem(row);
+      return (item.checkboxState.state ? "[x] " : "[ ] ") + item.label + " | " + item.description;
+    }
+
+    async function blocks(name) {
+      return (await changes.getChildren(changes.find(name))).map(describeRow);
+    }
+
+    before(async function () {
+      const settings = vscode.workspace.getConfiguration("codeNotesMap");
+      await settings.update("mainBranch", undefined, vscode.ConfigurationTarget.Global);
+      await vscode.commands.executeCommand("codeNotesMap.compareWithLastCommit");
+      write("lines.cs", "a\nb\nc\nd\ne\nf\ng\nh\n");
+      git("add", "lines.cs");
+      git("commit", "-m", "lines", "--", "lines.cs");
+      write("lines.cs", "a\nB1\nB2\nc\nd\ng\nh\ni \u00e9\n");
+      await status();
+      await waitFor(function listed() { return changes.find("lines.cs"); });
+      await changes.refresh();
+      await open("lines.cs");
+    });
+
+    it("shows the changed lines of a file", async function () {
+      assert.strictEqual(changes.getTreeItem(changes.find("lines.cs")).collapsibleState, vscode.TreeItemCollapsibleState.Collapsed);
+      assert.deepStrictEqual(await blocks("lines.cs"), ["[ ] Lines 2\u20133 | B1", "[ ] 2 removed at line 6 | e", "[ ] Line 8 | i \u00e9"]);
+      const [, , last] = await changes.getChildren(changes.find("lines.cs"));
+      await vscode.commands.executeCommand("codeNotesMap.goToChange", last);
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 7);
+    });
+
+    it("reviews a block, a line, and the rest", async function () {
+      const [, removed] = await changes.getChildren(changes.find("lines.cs"));
+      await changes.setReviewed([removed], true);
+      assert.strictEqual(describeRow(changes.find("lines.cs")), "[ ] lines.cs | 1 of 3 \u00B7 Changed");
+      await mark("markLinesReviewed", 1);
+      assert.deepStrictEqual(await blocks("lines.cs"), ["[ ] Lines 2\u20133 | 1 of 2 lines \u00B7 B1", "[x] 2 removed at line 6 | e", "[ ] Line 8 | i \u00e9"]);
+      assert.deepStrictEqual(await changes.reviewedLinesIn(editor.document), [1]);
+      changes.showOnlyUnreviewed(true);
+      assert.strictEqual((await blocks("lines.cs")).length, 2);
+      changes.showOnlyUnreviewed(false);
+      await mark("markLinesReviewed", 0, 7);
+      assert.strictEqual(describeRow(changes.find("lines.cs")), "[x] lines.cs | Changed");
+      await mark("markLinesNotReviewed", 7);
+      assert.strictEqual(describeRow(changes.find("lines.cs")), "[ ] lines.cs | 2 of 3 \u00B7 Changed");
+      await mark("markLinesReviewed", 7);
+    });
+
+    it("reviews removed lines in the old side of a diff", async function () {
+      await vscode.commands.executeCommand("codeNotesMap.openDiff", changes.find("lines.cs"));
+      await waitFor(function opened() { return diffTab()?.label.startsWith("lines.cs"); });
+      const document = await vscode.workspace.openTextDocument(diffTab().input.original);
+      assert.deepStrictEqual(await changes.reviewedLinesIn(document), [1, 4, 5]);
+      const old = vscode.window.visibleTextEditors.find(function isOld(item) { return item.document === document; });
+      old.selection = new vscode.Selection(4, 0, 4, 1);
+      await changes.reviewSelection(old, false);
+      assert.deepStrictEqual(await changes.reviewedLinesIn(document), [1, 5]);
+      assert.strictEqual(changes.find("lines.cs").reviewed, false);
+      await changes.reviewSelection(old, true);
+      assert.strictEqual(changes.find("lines.cs").reviewed, true);
+    });
+
+    it("unmarks only the lines that change again", async function () {
+      write("lines.cs", "new\na\nB1\nB2\nc\nd\ng\nh\nI\n");
+      await status();
+      await changes.refresh();
+      assert.deepStrictEqual(await blocks("lines.cs"), ["[ ] Line 1 | new", "[x] Lines 3\u20134 | B1", "[x] 2 removed at line 7 | e", "[ ] Line 9 | I"]);
+      assert.strictEqual(describeRow(changes.find("lines.cs")), "[ ] lines.cs | 2 of 4 \u00B7 Changed");
+    });
+
+    it("keeps the marks of a file reviewed by an earlier version", async function () {
+      await changes.setReviewed([changes.find("lines.cs")], true);
+      const saved = changes.reviews.of(changes.rows[0].repository.rootUri).reviewed["lines.cs"];
+      assert.ok(saved.marks);
+      delete saved.marks;
+      await changes.refresh();
+      assert.strictEqual(changes.find("lines.cs").reviewed, true);
+      write("lines.cs", "new\na\nB1\nB2\nc\nd\ng\nh\nJ\n");
+      await status();
+      await changes.refresh();
+      assert.strictEqual(describeRow(changes.find("lines.cs")), "[ ] lines.cs | 3 of 4 \u00B7 Changed");
+    });
+
+    it("reviews files without lines as a whole", async function () {
+      fs.writeFileSync(path.join(root, "image.bin"), Buffer.from([1, 0, 2]));
+      await status();
+      await waitFor(function listed() { return changes.find("image.bin"); });
+      assert.deepStrictEqual(await blocks("image.bin"), []);
+      await changes.setReviewed([changes.find("image.bin")], true);
+      assert.strictEqual(changes.find("image.bin").reviewed, true);
+      fs.writeFileSync(path.join(root, "image.bin"), Buffer.from([1, 0, 3]));
+      await changes.refresh();
+      assert.strictEqual(changes.find("image.bin").reviewed, false);
+    });
+  });
+
   it("does not keep refreshing by itself", async function () {
     // Git checks for changes up to 6 seconds after the last one, so one more refresh is expected here.
     const quiet = 8000;

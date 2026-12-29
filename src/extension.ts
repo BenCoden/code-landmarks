@@ -1,13 +1,15 @@
 import * as vscode from "vscode";
 import { ChangesView } from "./changesView";
+import { findEditor } from "./documents";
 import { MapNode } from "./mapModel";
-import { findEditor, MapView, rowDecorations } from "./mapView";
+import { MapView, rowDecorations } from "./mapView";
 import { Marks } from "./marks";
 import { MarkStore } from "./markStore";
 import { Note } from "./noteModel";
 import { Notes } from "./notes";
 import { NoteStore } from "./noteStore";
 import { NotesView } from "./notesView";
+import { ReviewEditor } from "./reviewEditor";
 import { ReviewStore } from "./reviewStore";
 import { SymbolSource } from "./symbolSource";
 
@@ -33,6 +35,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
   map = new MapView(source, marks, notes);
   notesView = new NotesView(context.extensionUri, notes, map, source);
   changes = new ChangesView(new ReviewStore(memory));
+  const reviewEditor = new ReviewEditor(changes);
   context.subscriptions.push(
     source,
     marks,
@@ -40,6 +43,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
     map,
     notesView,
     changes,
+    reviewEditor,
     vscode.window.registerFileDecorationProvider(rowDecorations),
     vscode.commands.registerCommand("codeNotesMap.colorMember", colorMember),
     vscode.commands.registerCommand("codeNotesMap.colorMemberAtCursor", marks.colorMemberAtCursor, marks),
@@ -52,12 +56,15 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.addNoteToFile", addNoteToFile),
     vscode.commands.registerCommand("codeNotesMap.addNoteToProject", addNoteToProject),
     vscode.commands.registerCommand("codeNotesMap.openDiff", changes.openDiff, changes),
-    vscode.commands.registerCommand("codeNotesMap.refreshChanges", changes.refresh, changes),
+    vscode.commands.registerCommand("codeNotesMap.refreshChanges", refreshChanges),
     vscode.commands.registerCommand("codeNotesMap.hideFile", changes.hide, changes),
     vscode.commands.registerCommand("codeNotesMap.showHiddenFiles", changes.askUnhide, changes),
     vscode.commands.registerCommand("codeNotesMap.showAllHiddenFiles", changes.unhideAll, changes),
     vscode.commands.registerCommand("codeNotesMap.showOnlyUnreviewed", changes.showOnlyUnreviewed.bind(changes, true)),
     vscode.commands.registerCommand("codeNotesMap.showReviewed", changes.showOnlyUnreviewed.bind(changes, false)),
+    vscode.commands.registerCommand("codeNotesMap.goToChange", changes.goToBlock, changes),
+    vscode.commands.registerCommand("codeNotesMap.markLinesReviewed", reviewEditor.markReviewed, reviewEditor),
+    vscode.commands.registerCommand("codeNotesMap.markLinesNotReviewed", reviewEditor.markNotReviewed, reviewEditor),
     vscode.commands.registerCommand("codeNotesMap.compareWithLastCommit", compareWithLastCommit),
     vscode.commands.registerCommand("codeNotesMap.compareWithMainBranch", compareWithMainBranch),
     vscode.commands.registerCommand("codeNotesMap.showChangesAsList", showChangesAsList),
@@ -169,6 +176,7 @@ function sortByKind(): Thenable<void> { return setOption("sortBy", "kind"); }
 function groupByRegion(): Thenable<void> { return setOption("groupByRegion", true); }
 function ungroupRegions(): Thenable<void> { return setOption("groupByRegion", false); }
 
+function refreshChanges(): Promise<void> { return changes.refresh(); }
 function compareWithLastCommit(): Thenable<void> { return setOption("compareWith", "lastCommit"); }
 function compareWithMainBranch(): Thenable<void> { return setOption("compareWith", "mainBranch"); }
 

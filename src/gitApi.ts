@@ -20,6 +20,7 @@ export interface GitRepository {
     readonly onDidChange: vscode.Event<void>;
   };
   getObjectDetails(treeish: string, path: string): Promise<{ readonly object: string }>;
+  buffer(ref: string, path: string): Promise<Buffer>;
   diffWith(ref: string): Promise<GitChange[]>;
   getMergeBase(ref1: string, ref2: string): Promise<string | undefined>;
   getBranchBase(name: string): Promise<{ readonly name?: string; readonly remote?: string } | undefined>;

@@ -29,3 +29,16 @@ export function cursorPosition(editor: vscode.TextEditor): vscode.Position {
     ? position
     : position.with(undefined, line.firstNonWhitespaceCharacterIndex);
 }
+
+export function findEditor(document: vscode.TextDocument): vscode.TextEditor | undefined {
+  const active = vscode.window.activeTextEditor;
+  if (active?.document === document) {
+    return active;
+  }
+  for (const editor of vscode.window.visibleTextEditors) {
+    if (editor.document === document) {
+      return editor;
+    }
+  }
+  return undefined;
+}

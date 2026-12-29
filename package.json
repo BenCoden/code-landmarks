@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -233,6 +233,21 @@
         "title": "Show Reviewed Files Too",
         "category": "Code Notes",
         "icon": "$(filter-filled)"
+      },
+      {
+        "command": "codeNotesMap.goToChange",
+        "title": "Go to Change",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.markLinesReviewed",
+        "title": "Mark Lines as Reviewed",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.markLinesNotReviewed",
+        "title": "Mark Lines as Not Reviewed",
+        "category": "Code Notes"
       }
     ],
     "menus": {
@@ -360,6 +375,10 @@
         {
           "command": "codeNotesMap.showAllHiddenFiles",
           "when": "codeNotesMap.hasHiddenFiles"
+        },
+        {
+          "command": "codeNotesMap.goToChange",
+          "when": "false"
         }
       ],
       "view/item/context": [
@@ -409,6 +428,16 @@
           "command": "codeNotesMap.colorMemberAtCursor",
           "when": "editorTextFocus && resourceScheme != output",
           "group": "5_codeNotesMap@2"
+        },
+        {
+          "command": "codeNotesMap.markLinesReviewed",
+          "when": "editorTextFocus && gitOpenRepositoryCount != 0 && resourceScheme =~ /^(file|git)$/",
+          "group": "5_codeNotesMap@3"
+        },
+        {
+          "command": "codeNotesMap.markLinesNotReviewed",
+          "when": "editorTextFocus && gitOpenRepositoryCount != 0 && resourceScheme =~ /^(file|git)$/",
+          "group": "5_codeNotesMap@4"
         }
       ],
       "codeNotesMap.addNote": [
