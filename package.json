@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -90,6 +90,18 @@
         "title": "Refresh Map",
         "category": "Code Notes",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "codeNotesMap.groupByRegion",
+        "title": "Group Map by Region",
+        "category": "Code Notes",
+        "icon": "$(group-by-ref-type)"
+      },
+      {
+        "command": "codeNotesMap.ungroupRegions",
+        "title": "Show Map without Regions",
+        "category": "Code Notes",
+        "icon": "$(ungroup-by-ref-type)"
       },
       {
         "command": "codeNotesMap.sortByPosition",
@@ -241,9 +253,19 @@
           "group": "navigation@2"
         },
         {
+          "command": "codeNotesMap.groupByRegion",
+          "when": "view == codeNotesMap.map && codeNotesMap.hasRegions && !config.codeNotesMap.groupByRegion",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeNotesMap.ungroupRegions",
+          "when": "view == codeNotesMap.map && codeNotesMap.hasRegions && config.codeNotesMap.groupByRegion",
+          "group": "navigation@3"
+        },
+        {
           "command": "codeNotesMap.refresh",
           "when": "view == codeNotesMap.map",
-          "group": "navigation@3"
+          "group": "navigation@4"
         },
         {
           "command": "codeNotesMap.sortByPosition",
@@ -343,12 +365,12 @@
       "view/item/context": [
         {
           "command": "codeNotesMap.addNoteToRow",
-          "when": "view == codeNotesMap.map",
+          "when": "view == codeNotesMap.map && viewItem == member",
           "group": "1_mark@0"
         },
         {
           "command": "codeNotesMap.colorMember",
-          "when": "view == codeNotesMap.map",
+          "when": "view == codeNotesMap.map && viewItem == member",
           "group": "1_mark@1"
         },
         {
@@ -425,6 +447,11 @@
           ],
           "default": "position",
           "description": "Order of members in the map."
+        },
+        "codeNotesMap.groupByRegion": {
+          "type": "boolean",
+          "default": true,
+          "description": "Group members in the map by the #region they are in. C# only."
         },
         "codeNotesMap.followCursor": {
           "type": "boolean",

@@ -66,6 +66,8 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.refresh", map.refresh, map),
     vscode.commands.registerCommand("codeNotesMap.filter", showFilter),
     vscode.commands.registerCommand("codeNotesMap.clearFilter", clearFilter),
+    vscode.commands.registerCommand("codeNotesMap.groupByRegion", groupByRegion),
+    vscode.commands.registerCommand("codeNotesMap.ungroupRegions", ungroupRegions),
     vscode.commands.registerCommand("codeNotesMap.sortByPosition", sortByPosition),
     vscode.commands.registerCommand("codeNotesMap.sortByName", sortByName),
     vscode.commands.registerCommand("codeNotesMap.sortByKind", sortByKind)
@@ -164,12 +166,15 @@ function sortByPosition(): Thenable<void> { return setOption("sortBy", "position
 function sortByName(): Thenable<void> { return setOption("sortBy", "name"); }
 function sortByKind(): Thenable<void> { return setOption("sortBy", "kind"); }
 
+function groupByRegion(): Thenable<void> { return setOption("groupByRegion", true); }
+function ungroupRegions(): Thenable<void> { return setOption("groupByRegion", false); }
+
 function compareWithLastCommit(): Thenable<void> { return setOption("compareWith", "lastCommit"); }
 function compareWithMainBranch(): Thenable<void> { return setOption("compareWith", "mainBranch"); }
 
 function showChangesAsList(): Thenable<void> { return setOption("changesLayout", "list"); }
 function showChangesAsFolders(): Thenable<void> { return setOption("changesLayout", "folders"); }
 
-function setOption(name: string, value: string): Thenable<void> {
+function setOption(name: string, value: string | boolean): Thenable<void> {
   return vscode.workspace.getConfiguration("codeNotesMap").update(name, value, vscode.ConfigurationTarget.Global);
 }

@@ -39,6 +39,18 @@ Move through a change without leaving the panel.
 
 - Show changed files from Git in the panel ([#31](https://github.com/BenCoden/code-notes-map/issues/31))
 
+### 0.7: Code review
+
+Go through changed files and keep track of what is reviewed.
+
+- Review changed files: hide files and mark them as reviewed ([#36](https://github.com/BenCoden/code-notes-map/issues/36))
+
+### 0.8: Regions
+
+See a long C# file the way its author divided it.
+
+- Group the map by C# region ([#39](https://github.com/BenCoden/code-notes-map/issues/39))
+
 ## Next
 
 ### 1.0: Full release
@@ -60,4 +72,3 @@ Ideas without a planned version.
 - Dim C# attributes ([#22](https://github.com/BenCoden/code-notes-map/issues/22))
 - Show XML comments on the map ([#28](https://github.com/BenCoden/code-notes-map/issues/28))
 - Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
-- Review changed files: hide files and mark them as reviewed ([#36](https://github.com/BenCoden/code-notes-map/issues/36))

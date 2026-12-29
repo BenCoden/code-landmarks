@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+- The map groups C# members by the `#region` they are in, including nested regions. Click a region to go to it, or collapse it. A button at the top of the map turns this off and on.
+- Sorting works inside each region, and the filter finds regions by name too.
+
 ## 0.7.0
 - Review your code in the Changes section: check a file, a folder, or a group to mark it as reviewed. If the file changes again, the mark is removed. The top of the section shows how many files are reviewed.
 - Hide files and folders you don't need to review. They stay hidden when they change again, until you show them with the eye button.
