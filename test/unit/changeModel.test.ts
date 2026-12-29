@@ -21,9 +21,9 @@ function outline(folder: ChangedFolder<{ file: ChangedFile }>, indent = ""): str
 }
 
 describe("changeModel", function () {
-  it("leaves out deleted and ignored files, and sorts by folder", function () {
+  it("leaves out ignored files, and sorts by folder", function () {
     const tracked = [change("/r/src/b.cs", 5), change("/r/z.cs", 1), change("/r/gone.cs", 6), change("/r/staged.cs", 2), change("/r/bin.dll", 8)];
-    assert.deepStrictEqual(summary(changedFiles(tracked, [change("/r/src/a.cs", 7)])), ["/r/z.cs New", "/r/src/a.cs New", "/r/src/b.cs Changed"]);
+    assert.deepStrictEqual(summary(changedFiles(tracked, [change("/r/src/a.cs", 7)])), ["/r/gone.cs Deleted", "/r/staged.cs Deleted", "/r/z.cs New", "/r/src/a.cs New", "/r/src/b.cs Changed"]);
   });
 
   it("shows a conflict instead of a change", function () {

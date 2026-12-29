@@ -1,6 +1,6 @@
 // Turns what Git reports into the list of changed files. No VS Code API calls, so it can be unit tested.
 
-export type ChangeKind = "New" | "Changed" | "Renamed" | "Conflict";
+export type ChangeKind = "New" | "Changed" | "Renamed" | "Deleted" | "Conflict";
 
 export interface ReportedChange {
   path: string;
@@ -22,11 +22,11 @@ const RENAMED = new Set([3, 10]);
 const IGNORED = 8;
 export const UNTRACKED = 7;
 
-/** The changed files that still exist, by path. Later lists win when a file is in more than one. */
+/** The changed files, by path. Later lists win when a file is in more than one. */
 export function changedFiles(...lists: ReportedChange[][]): ChangedFile[] {
   const files = new Map<string, ChangedFile>();
   for (const change of lists.flat()) {
-    if (DELETED.has(change.status) || change.status === IGNORED) {
+    if (change.status === IGNORED) {
       continue;
     }
     files.set(change.path, { path: change.path, originalPath: change.originalPath, kind: kindOf(change.status) });
@@ -37,6 +37,9 @@ export function changedFiles(...lists: ReportedChange[][]): ChangedFile[] {
 function kindOf(status: number): ChangeKind {
   if (ADDED.has(status)) {
     return "New";
+  }
+  if (DELETED.has(status)) {
+    return "Deleted";
   }
   if (RENAMED.has(status)) {
     return "Renamed";
