@@ -84,7 +84,7 @@ describe("changes", function () {
 
   it("puts a line through the name of a deleted file until it is restored", async function () {
     const deleted = changes.getTreeItem(changes.find("gone.cs"));
-    assert.strictEqual(deleted.label.replace(/\u0336/g, ""), "gone.cs");
+    assert.strictEqual(deleted.label.replace(/\u0335/g, ""), "gone.cs");
     assert.strictEqual(deleted.label.length, 2 * "gone.cs".length);
     assert.strictEqual(deleted.accessibilityInformation.label, "gone.cs, Deleted");
     assert.strictEqual(changes.getTreeItem(changes.find("renamed.cs")).label, "renamed.cs");
