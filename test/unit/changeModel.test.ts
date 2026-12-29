@@ -1,5 +1,5 @@
 import * as assert from "node:assert";
-import { ChangedFile, changedFiles, describeChange } from "../../src/changeModel";
+import { ChangedFile, ChangedFolder, changedFiles, describeChange, groupByFolder } from "../../src/changeModel";
 
 function change(path: string, status: number, originalPath = path): { path: string; originalPath: string; status: number } {
   return { path: path, originalPath: originalPath, status: status };
@@ -7,6 +7,17 @@ function change(path: string, status: number, originalPath = path): { path: stri
 
 function summary(files: ChangedFile[]): string[] {
   return files.map(function toText(file) { return file.path + " " + file.kind; });
+}
+
+function outline(folder: ChangedFolder<{ file: ChangedFile }>, indent = ""): string[] {
+  const lines: string[] = [];
+  for (const child of folder.folders) {
+    lines.push(indent + child.name + "/", ...outline(child, indent + "  "));
+  }
+  for (const row of folder.files) {
+    lines.push(indent + row.file.path.split("/").pop());
+  }
+  return lines;
 }
 
 describe("changeModel", function () {
@@ -17,6 +28,14 @@ describe("changeModel", function () {
 
   it("shows a conflict instead of a change", function () {
     assert.deepStrictEqual(summary(changedFiles([change("/r/a.cs", 5)], [], [change("/r/a.cs", 18)])), ["/r/a.cs Conflict"]);
+  });
+
+  it("puts files in folders and joins folders that hold only one folder", function () {
+    const files = changedFiles([change("/r/a.cs", 5), change("/r/src/b.cs", 5), change("/r/src/models/c.cs", 5), change("/r/test/unit/deep/d.cs", 5)]);
+    const rows = files.map(function toRow(file) { return { file: file }; });
+    const top = groupByFolder(rows, "/r");
+    assert.deepStrictEqual(outline(top), ["src/", "  models/", "    c.cs", "  b.cs", "test/unit/deep/", "  d.cs", "a.cs"]);
+    assert.strictEqual(top.folders[1].path, "/r/test/unit/deep");
   });
 
   it("describes renames, moves, and folders", function () {

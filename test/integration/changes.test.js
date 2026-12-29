@@ -82,6 +82,16 @@ describe("changes", function () {
     assert.strictEqual(changes.snapshot().description, "compared with last commit");
   });
 
+  it("shows the files in folders", async function () {
+    await vscode.commands.executeCommand("codeNotesMap.showChangesAsFolders");
+    const [folder, file] = changes.getChildren();
+    assert.strictEqual(changes.getTreeItem(folder).label, "src");
+    assert.strictEqual(changes.getTreeItem(file).label, "new.cs");
+    assert.deepStrictEqual(changes.getChildren(folder).map(function text(row) { return changes.getTreeItem(row).description; }), ["Changed", "Renamed from old.cs"]);
+    await vscode.commands.executeCommand("codeNotesMap.showChangesAsList");
+    assert.strictEqual(changes.getChildren().length, 3);
+  });
+
   it("opens the diff of changed, renamed, and new files", async function () {
     for (const [name, before] of [["kept.cs", "one\n"], ["renamed.cs", "a file that"], ["new.cs", ""]]) {
       await vscode.commands.executeCommand("codeNotesMap.openDiff", changes.find(name));
