@@ -215,6 +215,49 @@ describe("changes", function () {
       await waitForKind("Order.xsd", "Deleted");
     });
 
+    it("can be left out, or be all that is shown", async function () {
+      await change("sets/Order.xsd", "changed\n");
+      await waitForKind("Order.xsd", "Changed");
+      const run = vscode.commands.executeCommand;
+      function names() {
+        return changes.getChildren().flatMap(function inside(row) { return row.files ?? row; }).map(function nameOf(row) { return path.basename(row.file.path); });
+      }
+      const all = names();
+      const { rows } = changes.snapshot();
+      const total = rows.length;
+      const deleted = rows.filter(function isDeleted(row) { return / \| Deleted/.test(row); }).length;
+      assert.ok(all.includes("renamed.cs") && deleted >= 3);
+
+      await run("codeNotesMap.hideDeletedFiles");
+      assert.strictEqual(names().length, total - deleted);
+      assert.ok(names().includes("Order.xsd") && names().includes("renamed.cs") && !names().includes("gone.cs"));
+      assert.strictEqual(group(), undefined, "one file is not a group");
+      assert.match(changes.snapshot().message, new RegExp(`^\\d of ${total} reviewed, ${deleted} deleted files not shown$`));
+      await run("codeNotesMap.showChangesAsFolders");
+      const folder = changes.getChildren().find(function matches(row) { return row.name === "sets"; });
+      assert.strictEqual(changes.filesToRevert([folder]).length, 1);
+      assert.strictEqual(changes.notShownIn([folder]), 2);
+      await changes.setReviewed([folder], true);
+      assert.deepStrictEqual([changes.find("Order.xsd").reviewed, changes.find("Order.cs").reviewed], [true, false]);
+      await changes.setReviewed([folder], false);
+      await run("codeNotesMap.showChangesAsList");
+
+      await run("codeNotesMap.showOnlyDeletedFiles");
+      assert.strictEqual(names().length, deleted);
+      assert.strictEqual(await label(), "Order", "the .xsd is left, but not shown");
+      assert.match(changes.snapshot().message, /, only deleted files shown$/);
+      changes.showOnlyUnreviewed(true);
+      await changes.setReviewed([changes.find("gone.cs")], true);
+      assert.strictEqual(names().length, deleted - 1);
+      await changes.setReviewed([changes.find("gone.cs")], false);
+      changes.showOnlyUnreviewed(false);
+
+      await run("codeNotesMap.clearDeletedFilter");
+      assert.deepStrictEqual(names(), all);
+      await change("sets/Order.xsd");
+      await waitForKind("Order.xsd", "Deleted");
+    });
+
     it("loses the line when a file is restored, and has it when the whole folder is gone", async function () {
       await change("sets/OrderLine.cs");
       fs.rmSync(path.join(root, "sets"), { recursive: true, force: true });

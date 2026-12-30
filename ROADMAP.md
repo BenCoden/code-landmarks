@@ -111,6 +111,7 @@ Move from pre-release to a full release, after these tasks and a final check.
 
 - Color files and folders in the Explorer ([#59](https://github.com/BenCoden/code-notes-map/issues/59))
 - Show the comments of a member when hovering over it on the map ([#74](https://github.com/BenCoden/code-notes-map/issues/74))
+- Hide deleted files in the Changes section, or show only those ([#76](https://github.com/BenCoden/code-notes-map/issues/76))
 
 ### Later
 

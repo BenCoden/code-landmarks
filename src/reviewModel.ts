@@ -96,6 +96,31 @@ function covers(entry: string, path: string): boolean {
   return entry === path || (entry.endsWith("/") && path.startsWith(entry));
 }
 
+/** Whether the list leaves out deleted files, or shows nothing else. */
+export type DeletedFiles = "shown" | "hidden" | "only";
+
+interface FilteredFile {
+  isDeleted: boolean;
+  reviewed: boolean;
+}
+
+/** What the filter for deleted files leaves out, to put behind the progress. Says why when nothing is left to show. */
+export function describeFilter(filter: DeletedFiles, files: FilteredFile[], onlyUnreviewed: boolean): string {
+  const deleted = files.filter(function isGone(file) { return file.isDeleted; });
+  const others = files.filter(function isLeft(file) { return !file.isDeleted; });
+  function isEmpty(list: FilteredFile[]): boolean {
+    return onlyUnreviewed && list.every(function isDone(file) { return file.reviewed; });
+  }
+  if (filter === "only" && files.length > 0) {
+    return deleted.length === 0 ? ". No files are deleted." : isEmpty(deleted) ? ". All deleted files are reviewed." : ", only deleted files shown";
+  }
+  if (filter === "hidden" && deleted.length > 0) {
+    const count = deleted.length === 1 ? ", 1 deleted file not shown" : `, ${deleted.length} deleted files not shown`;
+    return count + (others.length === 0 ? ". Nothing else changed." : isEmpty(others) ? ". All other files are reviewed." : "");
+  }
+  return "";
+}
+
 /** The line above the files, such as "4 of 12 reviewed, 3 hidden". */
 export function progress(reviewed: number, shown: number, hidden: number): string {
   if (shown === 0) {

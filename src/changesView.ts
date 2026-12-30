@@ -5,7 +5,7 @@ import { FileDiffs, ShownDiff } from "./fileDiffs";
 import { BaseVersions, contentOf, NO_FILE } from "./fingerprint";
 import { GitApi, GitChange, GitExtension, GitRepository } from "./gitApi";
 import { Block } from "./lineMarks";
-import { addReview, hide, isHidden, isReviewed, linesFor, progress, removeReview, Review, saveLines, unhide } from "./reviewModel";
+import { addReview, DeletedFiles, describeFilter, hide, isHidden, isReviewed, linesFor, progress, removeReview, Review, saveLines, unhide } from "./reviewModel";
 import { ReviewStore } from "./reviewStore";
 
 const UPDATE_DELAY = 300;
@@ -77,6 +77,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   private request = 0;
   private missingBase = false;
   private onlyUnreviewed = false;
+  private deletedFiles: DeletedFiles;
   private readonly bases = new BaseVersions();
   private readonly diffs = new FileDiffs();
   /** The names of the files in a folder, read once per refresh. Undefined when it can't be read. */
@@ -89,6 +90,8 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   hasMarkedEditors = false;
 
   constructor(private readonly reviews: ReviewStore) {
+    this.deletedFiles = reviews.deletedFiles();
+    this.showFilterButton();
     this.view = vscode.window.createTreeView("codeNotesMap.changes", {
       treeDataProvider: this,
       canSelectMany: true,
@@ -199,13 +202,18 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       return this.rows.length === 1 ? this.rowsIn(this.rows[0]) : this.rows;
     }
     if ("repository" in row) {
-      const files = this.onlyUnreviewed ? row.files.filter(isUnreviewed) : row.files;
+      const files = row.files.filter(this.isShown, this);
       return showsFolders() ? contentsOf(groupByFolder(files, row.repository.rootUri.path)) : groupList(files);
     }
     if ("folders" in row) {
       return contentsOf(row);
     }
     return "files" in row ? row.files : [];
+  }
+
+  private isShown(row: FileRow): boolean {
+    return !(this.onlyUnreviewed && row.reviewed)
+      && (this.deletedFiles === "shown" || isDeleted(row) === (this.deletedFiles === "only"));
   }
 
   private async blocksOf(row: FileRow): Promise<BlockRow[]> {
@@ -517,6 +525,18 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     this.show();
   }
 
+  /** Leaves deleted files out, shows only those, or shows all files again. */
+  async filterDeleted(filter: DeletedFiles): Promise<void> {
+    this.deletedFiles = filter;
+    this.showFilterButton();
+    this.show();
+    await this.reviews.saveDeletedFiles(filter);
+  }
+
+  private showFilterButton(): void {
+    void vscode.commands.executeCommand("setContext", "codeNotesMap.deletedFiles", this.deletedFiles);
+  }
+
   /** The file or folder of a row. The Explorer passes URIs, which stay as they are. */
   uriOf(row: unknown): vscode.Uri | undefined {
     if (row instanceof vscode.Uri) {
@@ -589,7 +609,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     return [...new Set(rows.flatMap(rowsToRevert))];
   }
 
-  /** How many changed files in these folders and groups aren't in the list, because they are hidden or reviewed. */
+  /** How many changed files in these folders and groups aren't in the list, because they are hidden or filtered out. */
   notShownIn(rows: Row[]): number {
     const shown = new Set(this.filesToRevert(rows).map(fileOf));
     const others = new Set<ChangedFile>();
@@ -710,6 +730,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     const hidden = this.rows.reduce(function add(sum, row) { return sum + row.hidden.length; }, 0);
     this.view.message = files.length + hidden > 0
       ? progress(files.length - files.filter(isUnreviewed).length, files.length, hidden)
+        + describeFilter(this.deletedFiles, files.map(function toFiltered(row) { return { isDeleted: isDeleted(row), reviewed: row.reviewed }; }), this.onlyUnreviewed)
       : this.emptyMessage(this.missingBase);
     void vscode.commands.executeCommand("setContext", "codeNotesMap.hasHiddenFiles", this.hasHidden());
     this.showExpandButton();
