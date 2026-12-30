@@ -121,6 +121,11 @@ export function groupByName<T extends { file: ChangedFile }>(rows: T[]): (T | Sa
   return [...groups.values()].map(unwrapSingle);
 }
 
+/** Whether a file of the same folder belongs in the group with this name. */
+export function hasGroupName(path: string, name: string): boolean {
+  return (withoutExtension(path) + ".").toLowerCase().startsWith(name.toLowerCase() + ".");
+}
+
 function unwrapSingle<T>(group: SameName<T>): T | SameName<T> {
   return group.files.length === 1 ? group.files[0] : group;
 }

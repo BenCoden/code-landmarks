@@ -90,6 +90,13 @@ Find the files that matter in a long list.
 
 - Color files and folders in the Explorer ([#59](https://github.com/BenCoden/code-notes-map/issues/59))
 
+### 0.15: Changes at a glance
+
+Open or close everything at once, and see which sets of files are gone.
+
+- Show a line through a group's name when all its files are deleted ([#63](https://github.com/BenCoden/code-notes-map/issues/63))
+- Expand or collapse everything in the Changes section ([#64](https://github.com/BenCoden/code-notes-map/issues/64))
+
 ## Next
 
 ### 1.0: Full release
