@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -211,14 +211,8 @@
         "icon": "$(list-flat)"
       },
       {
-        "command": "codeNotesMap.revertToLastCommit",
-        "title": "Revert to Last Commit",
-        "category": "Code Notes",
-        "icon": "$(discard)"
-      },
-      {
-        "command": "codeNotesMap.revertToMainBranch",
-        "title": "Revert to Main Branch",
+        "command": "codeNotesMap.revert",
+        "title": "Revert",
         "category": "Code Notes",
         "icon": "$(discard)"
       },
@@ -455,11 +449,7 @@
           "when": "false"
         },
         {
-          "command": "codeNotesMap.revertToLastCommit",
-          "when": "false"
-        },
-        {
-          "command": "codeNotesMap.revertToMainBranch",
+          "command": "codeNotesMap.revert",
           "when": "false"
         }
       ],
@@ -500,23 +490,13 @@
           "group": "4_hide@1"
         },
         {
-          "command": "codeNotesMap.revertToLastCommit",
-          "when": "view == codeNotesMap.changes && viewItem =~ /^(changed|reviewBlock)/ && config.codeNotesMap.compareWith != mainBranch",
+          "command": "codeNotesMap.revert",
+          "when": "view == codeNotesMap.changes && viewItem =~ /^(changed|reviewBlock)/",
           "group": "inline@2"
         },
         {
-          "command": "codeNotesMap.revertToLastCommit",
-          "when": "view == codeNotesMap.changes && viewItem =~ /^(changed|reviewBlock)/ && config.codeNotesMap.compareWith != mainBranch",
-          "group": "2_revert@1"
-        },
-        {
-          "command": "codeNotesMap.revertToMainBranch",
-          "when": "view == codeNotesMap.changes && viewItem =~ /^(changed|reviewBlock)/ && config.codeNotesMap.compareWith == mainBranch",
-          "group": "inline@2"
-        },
-        {
-          "command": "codeNotesMap.revertToMainBranch",
-          "when": "view == codeNotesMap.changes && viewItem =~ /^(changed|reviewBlock)/ && config.codeNotesMap.compareWith == mainBranch",
+          "command": "codeNotesMap.revert",
+          "when": "view == codeNotesMap.changes && viewItem =~ /^(changed|reviewBlock)/",
           "group": "2_revert@1"
         }
       ],

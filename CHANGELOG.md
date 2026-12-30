@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.16.1
+- The revert button only says **Revert**. The question before reverting files still says what they go back to.
+
 ## 0.16.0
 - Revert changes from the Changes section, with the button on a row or its right-click menu: a file, a group, a folder, several selected rows, or one section of changed lines.
 - Changes go back to what the list compares with, the last commit or the main branch. The question before it says which one, and what happens to each file. New files move to the recycle bin.
