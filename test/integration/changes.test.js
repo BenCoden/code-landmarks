@@ -237,29 +237,30 @@ describe("changes", function () {
     }
   });
 
-  it("offers a diff only for files with two versions", async function () {
+  it("offers what fits the kind of file", async function () {
     const { contributes } = vscode.extensions.getExtension("bencoden.code-notes-map").packageJSON;
-    const patterns = {};
-    for (const { command, when } of contributes.menus["view/item/context"]) {
-      const pattern = /viewItem =~ \/(.*?)\//.exec(when);
-      if (pattern) {
-        patterns[command] = new RegExp(pattern[1]);
-      }
-    }
-    function commandsOn(row) {
+    /** The buttons on a row, or with a number of selected rows the right-click menu. */
+    function commandsOn(row, selected) {
       const { contextValue } = changes.getTreeItem(row);
-      return Object.keys(patterns).filter(function matches(command) { return patterns[command].test(contextValue); }).map(function short(command) { return command.split(".")[1]; }).sort();
+      return contributes.menus["view/item/context"].filter(function matches({ when, group }) {
+        return group.startsWith("inline") === (selected === undefined) && when.split(" || ").some(function isTrue(option) {
+          const pattern = /viewItem =~ \/(.*?)\//.exec(option);
+          return pattern && new RegExp(pattern[1]).test(contextValue)
+            && !(option.includes("!listMultiSelection") ? selected > 1 : option.includes("listMultiSelection") && selected === 1);
+        });
+      }).map(function short({ command }) { return command.split(".")[1]; }).sort();
     }
-    for (const name of ["kept.cs", "renamed.cs"]) {
-      assert.deepStrictEqual(commandsOn(changes.find(name)), ["colorFile", "hideFile", "openDiff", "revert"], name);
-    }
-    for (const name of ["new.cs", "gone.cs"]) {
-      assert.deepStrictEqual(commandsOn(changes.find(name)), ["colorFile", "hideFile", "revert"], name);
+    const expected = { "kept.cs": ["openDiff", "revert"], "renamed.cs": ["openDiff", "revert"], "new.cs": ["removeNew"], "gone.cs": ["recreate"] };
+    for (const [name, commands] of Object.entries(expected)) {
+      const row = changes.find(name);
+      assert.deepStrictEqual(commandsOn(row), ["hideFile", ...commands].sort(), name);
+      assert.deepStrictEqual(commandsOn(row, 1), ["colorFile", "hideFile", ...commands].sort(), name);
+      assert.ok(commandsOn(row, 2).includes("revert") && !commandsOn(row, 2).some(function isSpecial(command) { return command === "removeNew" || command === "recreate"; }), name);
     }
     const [changed] = await changes.getChildren(changes.find("kept.cs"));
     const [added] = await changes.getChildren(changes.find("new.cs"));
     assert.deepStrictEqual(commandsOn(changed), ["openDiff", "revert"]);
-    assert.deepStrictEqual(commandsOn(added), ["revert"]);
+    assert.deepStrictEqual(commandsOn(added), ["removeNew"]);
   });
 
   it("marks files as reviewed until their content changes", async function () {

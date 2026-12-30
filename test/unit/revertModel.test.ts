@@ -1,7 +1,7 @@
 import * as assert from "node:assert";
 import { diffLines } from "../../src/lineDiff";
 import { blocksOf } from "../../src/lineMarks";
-import { askDetail, askTitle, differingPart, hasMixedBreaks, PlannedFile, revertBlocks, TextChange, toVersion } from "../../src/revertModel";
+import { askDetail, askTitle, differingPart, doneMessage, hasMixedBreaks, PlannedFile, revertBlocks, TextChange, toVersion } from "../../src/revertModel";
 
 /** Changes text as an editor does. */
 function apply(text: string, changes: TextChange[], lineBreak: string): string {
@@ -85,6 +85,18 @@ describe("the question before reverting", function () {
   it("names the file or the number, and what it goes back to", function () {
     assert.strictEqual(askTitle([planned("/r/a.cs", "restore")], "the last commit"), "Revert a.cs to the last commit?");
     assert.strictEqual(askTitle([planned("/r/a.cs", "restore"), planned("/r/b.cs", "trash")], "origin/main"), "Revert 2 files to origin/main?");
+  });
+
+  it("says remove or recreate when that is all that happens", function () {
+    const added = [planned("/r/a.cs", "trash"), planned("/r/b.cs", "trash")];
+    const deleted = [planned("/r/c.cs", "recreate")];
+    assert.strictEqual(askTitle(added, "main"), "Remove 2 files?");
+    assert.strictEqual(askTitle(deleted, "main"), "Recreate c.cs from main?");
+    assert.strictEqual(askTitle([...added, ...deleted], "main"), "Revert 3 files to main?");
+    assert.strictEqual(doneMessage(added, 1, "main"), "Removed 1 file.");
+    assert.strictEqual(doneMessage(deleted, 1, "main"), "Recreated c.cs from main.");
+    assert.strictEqual(doneMessage([...added, ...deleted], 3, "main"), "Reverted 3 files to main.");
+    assert.match(askDetail(added, [], 0, true, "trash"), /^New on this branch\./);
   });
 
   it("says what happens to each file", function () {

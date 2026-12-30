@@ -13,6 +13,7 @@ let reverter;
 let repository;
 let root;
 let asked;
+let buttons;
 let told;
 let answer;
 let original;
@@ -85,8 +86,9 @@ describe("revert", function () {
     parts = await vscode.extensions.getExtension("bencoden.code-notes-map").activate();
     ({ changes, reverter } = parts);
     original = { ask: reverter.ask, tell: reverter.tell, tellNotUndone: reverter.tellNotUndone };
-    reverter.ask = async function ask(title, detail) {
+    reverter.ask = async function ask(title, detail, button) {
       asked.push([title, detail].join("\n"));
+      buttons.push(button);
       return typeof answer === "function" ? answer() : answer;
     };
     reverter.tell = async function tell(message, revert, failed) { told.push([message, ...failed].join("\n")); };
@@ -116,6 +118,7 @@ describe("revert", function () {
 
   beforeEach(function () {
     asked = [];
+    buttons = [];
     told = [];
     answer = true;
   });
@@ -260,6 +263,8 @@ describe("revert", function () {
       fs.rmSync(full("src/deleted.txt"));
       await reverter.revert(await rowOf("deleted.txt"));
       assert.strictEqual(read("src/deleted.txt"), "back\n");
+      assert.match(asked[0], /^Recreate deleted\.txt from the last commit\?/);
+      assert.deepStrictEqual([buttons, told], [["Recreate"], ["Recreated deleted.txt from the last commit."]]);
       await reverter.undoLast();
       assert.strictEqual(read("src/deleted.txt"), undefined);
     });
@@ -268,8 +273,9 @@ describe("revert", function () {
       write("new.txt", "new\n");
       git("add", "new.txt");
       await reverter.revert(await rowOf("new.txt"));
-      assert.match(asked[0], /new\.txt: new, moves to the (recycle bin|trash)/);
+      assert.match(asked[0], /^Remove new\.txt\?\nnew\.txt: new, moves to the (recycle bin|trash)/);
       assert.strictEqual(read("new.txt"), undefined, told.join());
+      assert.deepStrictEqual([buttons, told], [["Remove"], ["Removed new.txt."]]);
       assert.strictEqual(git("status", "--porcelain"), "");
       await reverter.undoLast();
       assert.strictEqual(read("new.txt"), "new\n");

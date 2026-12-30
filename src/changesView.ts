@@ -281,7 +281,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     // Gives the row the icon of its file type, and the same colors as in the Explorer.
     item.resourceUri = row.uri;
     item.iconPath = vscode.ThemeIcon.File;
-    item.contextValue = "changedFile" + diffSuffix(row);
+    item.contextValue = "changedFile" + kindSuffix(row);
     item.checkboxState = checkbox([row]);
     item.command = row.file.kind === "Deleted"
       ? { command: "codeNotesMap.openDiff", title: "Open Diff", arguments: [row] }
@@ -860,9 +860,9 @@ async function readNames(folder: vscode.Uri): Promise<string[] | undefined> {
   }
 }
 
-/** Part of the context value. A new or deleted file has only one version, so its rows get no Open Diff. */
-function diffSuffix({ file }: FileRow): string {
-  return file.kind === "New" || file.kind === "Deleted" ? "WithoutDiff" : "";
+/** Part of the context value. A new or deleted file has only one version, so its rows get no Open Diff, and Remove or Recreate instead of Revert. */
+function kindSuffix({ file }: FileRow): string {
+  return file.kind === "New" || file.kind === "Deleted" ? file.kind : "";
 }
 
 function isDeleted(row: FileRow): boolean {
@@ -937,7 +937,7 @@ function blockItem(row: BlockRow): vscode.TreeItem {
   item.description = part + text;
   item.tooltip = item.label + "\n" + item.description;
   item.iconPath = new vscode.ThemeIcon(block.added === 0 ? "diff-removed" : block.removed === 0 ? "diff-added" : "diff-modified");
-  item.contextValue = "reviewBlock" + diffSuffix(row.parent);
+  item.contextValue = "reviewBlock" + kindSuffix(row.parent);
   item.checkboxState = checkbox([row]);
   item.command = { command: "codeNotesMap.goToChange", title: "Go to Change", arguments: [row] };
   return item;

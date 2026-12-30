@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.16.2",
+  "version": "0.16.3",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -215,6 +215,18 @@
         "title": "Revert",
         "category": "Code Notes",
         "icon": "$(discard)"
+      },
+      {
+        "command": "codeNotesMap.removeNew",
+        "title": "Remove",
+        "category": "Code Notes",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "codeNotesMap.recreate",
+        "title": "Recreate",
+        "category": "Code Notes",
+        "icon": "$(new-file)"
       },
       {
         "command": "codeNotesMap.undoLastRevert",
@@ -451,6 +463,14 @@
         {
           "command": "codeNotesMap.revert",
           "when": "false"
+        },
+        {
+          "command": "codeNotesMap.removeNew",
+          "when": "false"
+        },
+        {
+          "command": "codeNotesMap.recreate",
+          "when": "false"
         }
       ],
       "view/item/context": [
@@ -491,12 +511,32 @@
         },
         {
           "command": "codeNotesMap.revert",
-          "when": "view == codeNotesMap.changes && viewItem =~ /^(changed|reviewBlock)/",
+          "when": "view == codeNotesMap.changes && viewItem =~ /^(changed|reviewBlock)(?!.*(New|Deleted)$)/",
           "group": "inline@2"
         },
         {
           "command": "codeNotesMap.revert",
-          "when": "view == codeNotesMap.changes && viewItem =~ /^(changed|reviewBlock)/",
+          "when": "view == codeNotesMap.changes && viewItem =~ /^(changed|reviewBlock)(?!.*(New|Deleted)$)/ || view == codeNotesMap.changes && viewItem =~ /^(changed|reviewBlock)/ && listMultiSelection",
+          "group": "2_revert@1"
+        },
+        {
+          "command": "codeNotesMap.removeNew",
+          "when": "view == codeNotesMap.changes && viewItem =~ /^(changedFile|reviewBlock)New$/",
+          "group": "inline@2"
+        },
+        {
+          "command": "codeNotesMap.removeNew",
+          "when": "view == codeNotesMap.changes && viewItem =~ /^(changedFile|reviewBlock)New$/ && !listMultiSelection",
+          "group": "2_revert@1"
+        },
+        {
+          "command": "codeNotesMap.recreate",
+          "when": "view == codeNotesMap.changes && viewItem =~ /^changedFileDeleted$/",
+          "group": "inline@2"
+        },
+        {
+          "command": "codeNotesMap.recreate",
+          "when": "view == codeNotesMap.changes && viewItem =~ /^changedFileDeleted$/ && !listMultiSelection",
           "group": "2_revert@1"
         }
       ],

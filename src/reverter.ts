@@ -8,7 +8,7 @@ import { findEditor, toRange } from "./documents";
 import { fingerprint, NO_FILE, toText } from "./fingerprint";
 import { Git, GitEntry, toIndexLine } from "./git";
 import { RevertBackup, SavedFile, SavedRevert } from "./revertBackup";
-import { askDetail, askTitle, countFiles, describeRefused, differingPart, hasMixedBreaks, list, PlannedFile, Refused, revertBlocks, toVersion } from "./revertModel";
+import { askDetail, askTitle, countFiles, doneMessage, describeRefused, differingPart, hasMixedBreaks, list, PlannedFile, Refused, revertBlocks, toVersion, verbOf } from "./revertModel";
 
 /** How long an editor gets to show a file that changed on disk. */
 const RELOAD_WAIT = 5000;
@@ -86,8 +86,8 @@ export class Reverter implements vscode.Disposable {
   }
 
   /** Asks the question. Tests replace this. */
-  async ask(title: string, detail: string): Promise<boolean> {
-    return await vscode.window.showWarningMessage(title, { modal: true, detail: detail }, "Revert") === "Revert";
+  async ask(title: string, detail: string, button: string): Promise<boolean> {
+    return await vscode.window.showWarningMessage(title, { modal: true, detail: detail }, button) === button;
   }
 
   /** Shows what was done. Tests replace this. */
@@ -113,7 +113,7 @@ export class Reverter implements vscode.Disposable {
     const { commit, label } = plans[0].row.parent.base;
     const isBranch = plans[0].row.parent.repository.state.HEAD?.commit !== commit;
     const base = isBranch ? label : "the last commit";
-    if (!await this.ask(askTitle(plans, base), askDetail(plans, refused, notShown, isBranch, binName()))) {
+    if (!await this.ask(askTitle(plans, base), askDetail(plans, refused, notShown, isBranch, binName()), verbOf(plans))) {
       return;
     }
     await this.checkUnchanged(plans);
@@ -230,7 +230,7 @@ export class Reverter implements vscode.Disposable {
       void this.tell("Nothing was reverted.", undefined, failed);
       return;
     }
-    void this.tell(`Reverted ${plans.length === 1 ? nameOf(plans[0].path) : countFiles(revert.files.length)} to ${base}.`, revert, failed);
+    void this.tell(doneMessage(plans, revert.files.length, base), revert, failed);
   }
 
   /** Saves everything that is needed to undo this, and reads the version to go back to. */
@@ -307,7 +307,7 @@ export class Reverter implements vscode.Disposable {
     if (rows.length > 1) {
       const names = [...files].map(function nameOfRow(row) { return nameOf(row.file.path); });
       const { label } = rows[0].parent.parent.base;
-      if (!await this.ask(`Revert ${rows.length} changes to ${label === "last commit" ? "the last commit" : label}?`, `In ${list(names)}\n\nYou can undo this afterwards.`)) {
+      if (!await this.ask(`Revert ${rows.length} changes to ${label === "last commit" ? "the last commit" : label}?`, `In ${list(names)}\n\nYou can undo this afterwards.`, "Revert")) {
         return;
       }
     }
