@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.18.1
+- The README has new pictures and answers to common questions. Nothing changed in the extension itself.
+
 ## 0.18.0
 - **Hide Deleted Files** and **Show Only Deleted Files** in the **...** menu of Changes. While one is on, a button at the top turns it off, and the line above the list says what isn't shown. Your choice is remembered for each workspace.
 - Reverting or checking a folder or group leaves files that aren't shown alone. The count of reviewed files still includes them.
