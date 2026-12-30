@@ -237,6 +237,31 @@ describe("changes", function () {
     }
   });
 
+  it("offers a diff only for files with two versions", async function () {
+    const { contributes } = vscode.extensions.getExtension("bencoden.code-notes-map").packageJSON;
+    const patterns = {};
+    for (const { command, when } of contributes.menus["view/item/context"]) {
+      const pattern = /viewItem =~ \/(.*?)\//.exec(when);
+      if (pattern) {
+        patterns[command] = new RegExp(pattern[1]);
+      }
+    }
+    function commandsOn(row) {
+      const { contextValue } = changes.getTreeItem(row);
+      return Object.keys(patterns).filter(function matches(command) { return patterns[command].test(contextValue); }).map(function short(command) { return command.split(".")[1]; }).sort();
+    }
+    for (const name of ["kept.cs", "renamed.cs"]) {
+      assert.deepStrictEqual(commandsOn(changes.find(name)), ["colorFile", "hideFile", "openDiff", "revert"], name);
+    }
+    for (const name of ["new.cs", "gone.cs"]) {
+      assert.deepStrictEqual(commandsOn(changes.find(name)), ["colorFile", "hideFile", "revert"], name);
+    }
+    const [changed] = await changes.getChildren(changes.find("kept.cs"));
+    const [added] = await changes.getChildren(changes.find("new.cs"));
+    assert.deepStrictEqual(commandsOn(changed), ["openDiff", "revert"]);
+    assert.deepStrictEqual(commandsOn(added), ["revert"]);
+  });
+
   it("marks files as reviewed until their content changes", async function () {
     await changes.setReviewed([changes.find("kept.cs"), changes.find("renamed.cs"), changes.find("gone.cs")], true);
     assert.strictEqual(changes.snapshot().message, "3 of 4 reviewed");
