@@ -85,8 +85,8 @@ describe("revert", function () {
     parts = await vscode.extensions.getExtension("bencoden.code-notes-map").activate();
     ({ changes, reverter } = parts);
     original = { ask: reverter.ask, tell: reverter.tell, tellNotUndone: reverter.tellNotUndone };
-    reverter.ask = async function ask(title, detail, button) {
-      asked.push([title, detail, button].join("\n"));
+    reverter.ask = async function ask(title, detail) {
+      asked.push([title, detail].join("\n"));
       return typeof answer === "function" ? answer() : answer;
     };
     reverter.tell = async function tell(message, revert, failed) { told.push([message, ...failed].join("\n")); };
@@ -238,7 +238,7 @@ describe("revert", function () {
       write("a.txt", "x\n");
       await reverter.revert(await rowOf("a.txt"));
       assert.strictEqual(read("a.txt"), "x\n");
-      assert.strictEqual(asked[0], "Revert a.txt to the last commit?\na.txt: changes taken back\n\nYou can undo this afterwards.\nRevert to Last Commit");
+      assert.strictEqual(asked[0], "Revert a.txt to the last commit?\na.txt: changes taken back\n\nYou can undo this afterwards.");
     });
 
     it("go back byte for byte, and undo brings the same bytes back", async function () {
@@ -424,7 +424,7 @@ describe("revert", function () {
       git("add", "a.txt");
       const head = git("rev-parse", "HEAD");
       await reverter.revert(await rowOf("a.txt"));
-      assert.match(asked[0], /^Revert a\.txt to main\?\nThat is the version from where this branch started[^]*\nRevert to main$/);
+      assert.match(asked[0], /^Revert a\.txt to main\?\nThat is the version from where this branch started/);
       assert.strictEqual(read("a.txt"), "one\ntwo\nthree\nfour\nfive\n");
       assert.strictEqual(git("show", ":a.txt"), "staged\n");
       assert.strictEqual(git("rev-parse", "HEAD"), head);

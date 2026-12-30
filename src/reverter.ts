@@ -86,8 +86,8 @@ export class Reverter implements vscode.Disposable {
   }
 
   /** Asks the question. Tests replace this. */
-  async ask(title: string, detail: string, button: string): Promise<boolean> {
-    return await vscode.window.showWarningMessage(title, { modal: true, detail: detail }, button) === button;
+  async ask(title: string, detail: string): Promise<boolean> {
+    return await vscode.window.showWarningMessage(title, { modal: true, detail: detail }, "Revert") === "Revert";
   }
 
   /** Shows what was done. Tests replace this. */
@@ -113,8 +113,7 @@ export class Reverter implements vscode.Disposable {
     const { commit, label } = plans[0].row.parent.base;
     const isBranch = plans[0].row.parent.repository.state.HEAD?.commit !== commit;
     const base = isBranch ? label : "the last commit";
-    const button = isBranch ? "Revert to " + label : "Revert to Last Commit";
-    if (!await this.ask(askTitle(plans, base), askDetail(plans, refused, notShown, isBranch, binName()), button)) {
+    if (!await this.ask(askTitle(plans, base), askDetail(plans, refused, notShown, isBranch, binName()))) {
       return;
     }
     await this.checkUnchanged(plans);
@@ -308,7 +307,7 @@ export class Reverter implements vscode.Disposable {
     if (rows.length > 1) {
       const names = [...files].map(function nameOfRow(row) { return nameOf(row.file.path); });
       const { label } = rows[0].parent.parent.base;
-      if (!await this.ask(`Revert ${rows.length} changes to ${label === "last commit" ? "the last commit" : label}?`, `In ${list(names)}\n\nYou can undo this afterwards.`, "Revert")) {
+      if (!await this.ask(`Revert ${rows.length} changes to ${label === "last commit" ? "the last commit" : label}?`, `In ${list(names)}\n\nYou can undo this afterwards.`)) {
         return;
       }
     }
