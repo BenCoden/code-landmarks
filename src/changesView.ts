@@ -329,14 +329,20 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     return names !== undefined && !names.some(function isLeft(name) { return hasGroupName(name, row.name); });
   }
 
-  async openDiff(row: FileRow): Promise<void> {
+  /** Opens the diff of a file. For changed lines, it opens at those lines. */
+  async openDiff(target: FileRow | BlockRow): Promise<void> {
+    const row = "block" in target ? target.parent : target;
+    const options: vscode.TextDocumentShowOptions = {};
+    if ("block" in target) {
+      options.selection = new vscode.Range(target.block.line, 0, target.block.line, 0);
+    }
     const { commit, label } = row.parent.base;
     const original = row.uri.with({ path: row.file.originalPath });
     const before = commit && this.git && row.file.kind !== "New"
       ? this.git.toGitUri(original, commit)
       : emptyFile(row.uri);
     const after = row.file.kind === "Deleted" ? emptyFile(row.uri) : row.uri;
-    await vscode.commands.executeCommand("vscode.diff", before, after, `${nameOf(row.file.path)} (${label} \u2194 now)`);
+    await vscode.commands.executeCommand("vscode.diff", before, after, `${nameOf(row.file.path)} (${label} \u2194 now)`, options);
   }
 
   /** How much of a file is reviewed, such as "2 of 5". Undefined when it is all or nothing. */
