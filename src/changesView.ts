@@ -153,14 +153,14 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   }
 
   private isOpened(row: FileRow): boolean {
-    return this.opened.has(row.uri.toString());
+    return this.opened.has(uriText(row));
   }
 
   /** Opens folders, groups, and the changed lines of each file. */
   async expandAll(): Promise<void> {
     await vscode.window.withProgress({ location: { viewId: "codeNotesMap.changes" } }, this.compareAll.bind(this));
     const [selected] = this.view.selection;
-    this.opened = new Set(this.rows.flatMap(filesOf).map(function toText(row) { return row.uri.toString(); }));
+    this.opened = new Set(this.rows.flatMap(filesOf).map(uriText));
     this.generation++;
     this.show();
     const file = selected && "block" in selected ? selected.parent : selected;
@@ -656,6 +656,8 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     }
     this.rows = rows.length > 1 ? rows.filter(hasFiles) : rows;
     this.filesOnDisk.clear();
+    // A file that is changed again after a commit starts closed.
+    this.opened = new Set(this.rows.flatMap(filesOf).filter(this.isOpened, this).map(uriText));
     this.view.description = this.rows.length === 1 ? "compared with " + this.rows[0].base.label : undefined;
     this.missingBase = missingBase;
     this.show();
@@ -768,6 +770,10 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   find(name: string): FileRow | undefined {
     return this.rows.flatMap(filesOf).find(function matches(row) { return nameOf(row.file.path) === name; });
   }
+}
+
+function uriText(row: FileRow): string {
+  return row.uri.toString();
 }
 
 function nameId(row: Row): string {
