@@ -85,7 +85,7 @@ export class FileColors implements vscode.FileDecorationProvider, vscode.Disposa
   }
 
   /** Moves the color of a renamed file or folder, and of everything in that folder. */
-  private async onFilesRenamed(event: vscode.FileRenameEvent): Promise<void> {
+  async onFilesRenamed(event: vscode.FileRenameEvent): Promise<void> {
     const moved: vscode.Uri[] = [];
     for (const { oldUri, newUri } of event.files) {
       const from = oldUri.toString();

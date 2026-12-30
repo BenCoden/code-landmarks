@@ -298,7 +298,7 @@ export class Marks implements vscode.Disposable {
     this.watchSymbols();
   }
 
-  private async onFilesRenamed(event: vscode.FileRenameEvent): Promise<void> {
+  async onFilesRenamed(event: vscode.FileRenameEvent): Promise<void> {
     for (const file of event.files) {
       await this.store.rename(file.oldUri, file.newUri);
     }

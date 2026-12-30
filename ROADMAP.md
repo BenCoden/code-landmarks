@@ -97,6 +97,12 @@ Open or close everything at once, and see which sets of files are gone.
 - Show a line through a group's name when all its files are deleted ([#63](https://github.com/BenCoden/code-notes-map/issues/63))
 - Expand or collapse everything in the Changes section ([#64](https://github.com/BenCoden/code-notes-map/issues/64))
 
+### 0.16: Revert changes
+
+Undo a change you don't want where you see it.
+
+- Revert a whole file or one changed section from the Changes section ([#67](https://github.com/BenCoden/code-notes-map/issues/67))
+
 ## Next
 
 ### 1.0: Full release

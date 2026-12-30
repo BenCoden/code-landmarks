@@ -31,7 +31,7 @@ interface RepositoryRow {
   hidden: ChangedFile[];
 }
 
-interface FileRow {
+export interface FileRow {
   file: ChangedFile;
   uri: vscode.Uri;
   parent: RepositoryRow;
@@ -41,7 +41,7 @@ interface FileRow {
 }
 
 /** Changed lines that touch. */
-interface BlockRow {
+export interface BlockRow {
   block: Block;
   diff: ShownDiff;
   parent: FileRow;
@@ -58,7 +58,7 @@ interface Side {
 
 type FolderRow = ChangedFolder<FileRow>;
 type NameRow = SameName<FileRow>;
-type Row = RepositoryRow | FolderRow | NameRow | FileRow | BlockRow;
+export type Row = RepositoryRow | FolderRow | NameRow | FileRow | BlockRow;
 
 /** The Changes section: files changed in Git, to go through and mark as reviewed. */
 export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDocumentContentProvider, vscode.Disposable {
@@ -224,7 +224,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     return rows;
   }
 
-  private async diffOf(row: FileRow): Promise<ShownDiff | undefined> {
+  async diffOf(row: FileRow): Promise<ShownDiff | undefined> {
     if (row.diff === undefined) {
       const { repository, base } = row.parent;
       const version = row.file.kind === "Deleted" ? undefined : await this.baseOf(row);
@@ -578,6 +578,42 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     await this.refresh();
   }
 
+  /** The files that these rows stand for. */
+  filesToRevert(rows: Row[]): FileRow[] {
+    return [...new Set(rows.flatMap(rowsToRevert))];
+  }
+
+  /** How many changed files in these folders and groups aren't in the list, because they are hidden or reviewed. */
+  notShownIn(rows: Row[]): number {
+    const shown = new Set(this.filesToRevert(rows).map(fileOf));
+    const others = new Set<ChangedFile>();
+    for (const row of rows) {
+      if (!("name" in row)) {
+        continue;
+      }
+      const [first] = filesIn(row);
+      for (const file of [...first.parent.files.map(fileOf), ...first.parent.hidden]) {
+        const isInside = "folders" in row
+          ? file.path.startsWith(row.path + "/")
+          : folderOf(file.path) === folderOf(first.file.path) && hasGroupName(file.path, row.name);
+        if (isInside && !shown.has(file)) {
+          others.add(file);
+        }
+      }
+    }
+    return others.size;
+  }
+
+  /** The row of the same file after a refresh. */
+  current(row: FileRow): FileRow | undefined {
+    const uri = uriText(row);
+    return this.rows.flatMap(filesOf).find(function isSame(other) { return uriText(other) === uri; });
+  }
+
+  gitProgram(): string {
+    return this.git?.git.path ?? "git";
+  }
+
   private onChecked(event: vscode.TreeCheckboxChangeEvent<Row>): void {
     for (const state of [vscode.TreeItemCheckboxState.Checked, vscode.TreeItemCheckboxState.Unchecked]) {
       const rows = event.items.filter(function isInState(item) { return item[1] === state; });
@@ -846,6 +882,10 @@ function targetsIn(row: Row): (FileRow | BlockRow)[] {
   return "block" in row ? [row] : filesIn(row);
 }
 
+function rowsToRevert(row: Row): FileRow[] {
+  return "block" in row ? [row.parent] : filesIn(row);
+}
+
 function filesIn(row: Exclude<Row, BlockRow>): FileRow[] {
   if ("folders" in row) {
     return [...row.folders.flatMap(filesIn), ...row.files];
@@ -853,7 +893,7 @@ function filesIn(row: Exclude<Row, BlockRow>): FileRow[] {
   return "files" in row ? row.files : [row];
 }
 
-function pathIn(row: FileRow): string {
+export function pathIn(row: FileRow): string {
   return row.file.path.slice(row.parent.repository.rootUri.path.length + 1);
 }
 

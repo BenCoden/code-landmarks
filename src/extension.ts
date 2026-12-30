@@ -11,6 +11,7 @@ import { Note } from "./noteModel";
 import { Notes } from "./notes";
 import { NoteStore } from "./noteStore";
 import { NotesView } from "./notesView";
+import { Reverter } from "./reverter";
 import { ReviewEditor } from "./reviewEditor";
 import { ReviewStore } from "./reviewStore";
 import { Sharing } from "./sharing";
@@ -30,6 +31,7 @@ interface Parts {
   notesView: NotesView;
   changes: ChangesView;
   fileColors: FileColors;
+  reverter: Reverter;
 }
 
 export function activate(context: vscode.ExtensionContext): Parts {
@@ -43,6 +45,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
   changes = new ChangesView(new ReviewStore(memory));
   fileColors = new FileColors(memory);
   const sharing = new Sharing(notes, marks, markStore, fileColors);
+  const reverter = new Reverter(changes, context.storageUri ?? context.globalStorageUri);
   const reviewEditor = new ReviewEditor(changes);
   context.subscriptions.push(
     source,
@@ -53,6 +56,10 @@ export function activate(context: vscode.ExtensionContext): Parts {
     changes,
     reviewEditor,
     fileColors,
+    reverter,
+    reverter.onDidMoveFiles(notes.onFilesRenamed, notes),
+    reverter.onDidMoveFiles(marks.onFilesRenamed, marks),
+    reverter.onDidMoveFiles(fileColors.onFilesRenamed, fileColors),
     changes.onDidFindRepository(fileColors.showOverGit, fileColors),
     vscode.window.registerFileDecorationProvider(rowDecorations),
     vscode.commands.registerCommand("codeNotesMap.colorMember", colorMember),
@@ -69,6 +76,9 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.export", sharing.exportAll, sharing),
     vscode.commands.registerCommand("codeNotesMap.import", sharing.importAll, sharing),
     vscode.commands.registerCommand("codeNotesMap.openDiff", changes.openDiff, changes),
+    vscode.commands.registerCommand("codeNotesMap.revertToLastCommit", reverter.revert, reverter),
+    vscode.commands.registerCommand("codeNotesMap.revertToMainBranch", reverter.revert, reverter),
+    vscode.commands.registerCommand("codeNotesMap.undoLastRevert", reverter.undoLast, reverter),
     vscode.commands.registerCommand("codeNotesMap.refreshChanges", refreshChanges),
     vscode.commands.registerCommand("codeNotesMap.hideFile", changes.hide, changes),
     vscode.commands.registerCommand("codeNotesMap.showHiddenFiles", changes.askUnhide, changes),
@@ -94,7 +104,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.sortByName", sortByName),
     vscode.commands.registerCommand("codeNotesMap.sortByKind", sortByKind)
   );
-  return { map: map, marks: marks, notes: notes, notesView: notesView, changes: changes, fileColors: fileColors };
+  return { map: map, marks: marks, notes: notes, notesView: notesView, changes: changes, fileColors: fileColors, reverter: reverter };
 }
 
 async function colorMember(node: MapNode, color?: unknown): Promise<void> {

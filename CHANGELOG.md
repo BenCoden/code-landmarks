@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0
+- Revert changes from the Changes section, with the button on a row or its right-click menu: a file, a group, a folder, several selected rows, or one section of changed lines.
+- Changes go back to what the list compares with, the last commit or the main branch. The question before it says which one, and what happens to each file. New files move to the recycle bin.
+- One section goes back right away, and Ctrl+Z brings it back. After reverting files, **Undo** in the message or **Undo Last Revert** in the Command Palette brings everything back, including unsaved edits and staged changes.
+
 ## 0.15.0
 - A button at the top of the Changes section opens everything: folders, groups, and the changed lines under each file. Click it again to close everything.
 - A group of files with the same name has a line through its name when all of them are deleted. There is no line while a hidden or unchanged file with that name is left in the folder.

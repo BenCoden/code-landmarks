@@ -424,7 +424,7 @@ export class Notes implements vscode.Disposable {
     this.watchSymbols();
   }
 
-  private onFilesRenamed(event: vscode.FileRenameEvent): void {
+  onFilesRenamed(event: vscode.FileRenameEvent): void {
     for (const { oldUri, newUri } of event.files) {
       for (const note of this.notes) {
         if (note.uri && isInside(vscode.Uri.parse(note.uri), oldUri)) {
