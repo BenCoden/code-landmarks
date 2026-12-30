@@ -372,6 +372,7 @@ describe("changes", function () {
       await vscode.commands.executeCommand("codeNotesMap.showChangesAsList");
 
       await vscode.commands.executeCommand("codeNotesMap.collapseAllChanges");
+      assert.strictEqual(changes.getTreeItem(changes.find("lines.cs")).collapsibleState, Collapsed);
       fs.rmSync(path.join(root, "later.cs"));
       await status();
       await waitFor(function gone() { return !changes.find("later.cs"); });
