@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.16.3",
+  "version": "0.17.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -608,6 +608,11 @@
           "type": "boolean",
           "default": true,
           "description": "Group members in the map by the #region they are in. C# only."
+        },
+        "codeNotesMap.showInlineComments": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the // and /* */ comments of a member when you hover over it in the map. C# only."
         },
         "codeNotesMap.followCursor": {
           "type": "boolean",

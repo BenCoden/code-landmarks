@@ -1,18 +1,7 @@
 // Reads #region lines from C#. The C# extension doesn't report them.
 import { Region } from "./mapModel";
+import { readTokens } from "./csharpTokens";
 import { PositionReader } from "./positionReader";
-
-// Comments and strings are matched too, so a #region inside one is skipped.
-const TOKENS = new RegExp([
-  /^[ \t]*#[^\r\n]*/,                                                             // #region, #if, ...
-  /\/\/[^\r\n]*/,                                                                 // comment
-  /\/\*[\s\S]*?(?:\*\/|$(?![\s\S]))/,                                             // block comment
-  /\$*("{3,})[\s\S]*?\1"*/,                                                       // """raw"""
-  /(?:@\$?|\$@)"[^"]*(?:""[^"]*)*"/,                                              // @"verbatim"
-  /\$"(?:\\.|\{\{|\{(?:"(?:\\.|[^"\\\r\n])*"|[^{}"\r\n])*\}|[^"\\\r\n{])*"/,      // $"{interpolated}"
-  /"(?:\\.|[^"\\\r\n])*"/,                                                        // "string"
-  /'(?:\\.|[^'\\\r\n])+'/                                                         // 'c'
-].map(function source(token) { return token.source; }).join("|"), "gm");
 
 const START = /^\s*#\s*region\b\s*(.*?)\s*$/;
 const END = /^\s*#\s*endregion\b/;
@@ -21,7 +10,8 @@ export function readCSharpRegions(text: string): Region[] {
   const positions = new PositionReader(text);
   const regions: Region[] = [];
   const open: Region[] = [];
-  for (const match of text.matchAll(TOKENS)) {
+  // Comments and strings are read too, so a #region inside one is skipped.
+  for (const match of readTokens(text)) {
     const token = match[0];
     const start = START.exec(token);
     if (start) {

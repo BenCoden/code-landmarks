@@ -1,9 +1,11 @@
 import * as vscode from "vscode";
 import { summarize, textOf } from "./attributes";
 import { colorLabel, ColorName, isColorName, themeColor } from "./colors";
+import { hasCommentReader, readComments } from "./comments";
 import { cursorPosition, findEditor } from "./documents";
 import { buildMap, CONTAINER_KINDS, findNodeAt, MapNode, REGION, SortOrder } from "./mapModel";
 import { Marks } from "./marks";
+import { memberTooltip } from "./memberTooltip";
 import { Notes } from "./notes";
 import { readRegions } from "./regions";
 import { SymbolSource } from "./symbolSource";
@@ -60,9 +62,8 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     item.description = [symbol.detail, summarize(attributes)].join(" ").trim();
     item.contextValue = symbol.kind === REGION ? "region" : "member";
     const texts = this.noteTexts.get(node.id) ?? [];
-    const heading = [symbol.kind, symbol.name, symbol.detail].join(" ").trim() + "\nLine " + (symbol.nameRange.start.line + 1);
-    const details = attributes.length > 0 ? [attributes.map(textOf).join("\n")] : [];
-    item.tooltip = [heading, ...details, ...texts].join("\n\n");
+    // Without a tooltip, VS Code asks for it when the mouse is on the row.
+    item.tooltip = this.mayHaveComments(node) ? undefined : this.tooltipTexts(node).join("\n\n");
     const color = this.document && this.marks.memberColor(this.document, node);
     item.iconPath = symbolIcon(symbol.kind, color);
     item.resourceUri = color || texts.length > 0 ? rowUri(color, texts.length) : undefined;
@@ -77,6 +78,32 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     };
     item.command = { command: "codeNotesMap.goTo", title: "Go to Code", arguments: [node] };
     return item;
+  }
+
+  /** Reads the comments only when they are shown, so the map stays fast. */
+  resolveTreeItem(item: vscode.TreeItem, node: MapNode): vscode.TreeItem {
+    if (!this.document || !this.mayHaveComments(node)) {
+      return item;
+    }
+    const { languageId } = this.document;
+    // Right after an edit the lines of the member can be wrong. The map is built again in a moment.
+    const comments = this.source.isCurrent(this.document)
+      ? readComments(languageId, this.document.getText(), node.symbol)
+      : { sections: [], inline: [] };
+    const inline = setting("showInlineComments", true) ? comments.inline : [];
+    item.tooltip = new vscode.MarkdownString(memberTooltip(this.tooltipTexts(node), { sections: comments.sections, inline: inline }));
+    return item;
+  }
+
+  private mayHaveComments(node: MapNode): boolean {
+    return node.symbol.kind !== REGION && this.document !== undefined && hasCommentReader(this.document.languageId);
+  }
+
+  /** The name and line, the attributes, and the notes. */
+  private tooltipTexts({ id, symbol }: MapNode): string[] {
+    const heading = [symbol.kind, symbol.name, symbol.detail].join(" ").trim() + "\nLine " + (symbol.nameRange.start.line + 1);
+    const attributes = symbol.attributes ?? [];
+    return [heading, ...(attributes.length > 0 ? [attributes.map(textOf).join("\n")] : []), ...this.noteTexts.get(id) ?? []];
   }
 
   private collapsibleState(node: MapNode): vscode.TreeItemCollapsibleState {

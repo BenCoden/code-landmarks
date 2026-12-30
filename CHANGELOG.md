@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0
+- Hover over a C# member in the map to read its comments: the `///` documentation as readable text, and below it the `//` and `/* */` comments inside the member with their line numbers. A type shows only its own comments, not those of its members.
+- New setting `codeNotesMap.showInlineComments` to leave out the `//` and `/* */` comments.
+
 ## 0.16.3
 - The revert button says what it does. On a new file it is **Remove**, with a trash can, and on a deleted file it is **Recreate**. The question and the message after it use the same word.
 

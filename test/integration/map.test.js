@@ -179,6 +179,38 @@ describe("code map", function () {
     });
   });
 
+  it("shows the comments of a C# member when the mouse is on it, also unsaved ones", async function () {
+    const provider = vscode.languages.registerDocumentSymbolProvider("csharp", {
+      provideDocumentSymbols: function provide(document) {
+        const start = document.positionAt(document.getText().indexOf("Total(Order"));
+        const end = document.positionAt(document.getText().indexOf("rounds up"));
+        return [new vscode.DocumentSymbol("Total", "", vscode.SymbolKind.Method, new vscode.Range(start, end), new vscode.Range(start, start.translate(0, 5)))];
+      }
+    });
+    function tooltip() {
+      const node = map.find("Total");
+      const item = map.getTreeItem(node);
+      assert.strictEqual(item.tooltip, undefined, "read later");
+      return map.resolveTreeItem(item, node).tooltip;
+    }
+    const editor = await open("Comments.cs");
+    await waitFor(function loaded() { return hasRow("Method Total"); });
+    assert.match(tooltip().value, /^Method Total {2}\nLine 30\n\n---\n\nAdds the discount and the tax&#46;[^]*\*\*Returns\*\*: The total in cents[^]*\*\*Line 32\*\*: The discount comes first/);
+    assert.ok(!tooltip().isTrusted && !tooltip().supportHtml);
+
+    await editor.edit(function change(edit) { edit.insert(new vscode.Position(30, 0), "        // Just typed\n"); });
+    assert.doesNotMatch(tooltip().value, /Adds the discount/, "lines are not known yet");
+    await waitFor(function reloaded() { return /Just typed/.test(tooltip().value); });
+
+    const settings = vscode.workspace.getConfiguration("codeNotesMap");
+    await settings.update("showInlineComments", false, vscode.ConfigurationTarget.Global);
+    assert.match(tooltip().value, /Adds the discount/);
+    assert.doesNotMatch(tooltip().value, /Just typed/);
+    await settings.update("showInlineComments", undefined, vscode.ConfigurationTarget.Global);
+    await vscode.commands.executeCommand("workbench.action.files.revert");
+    provider.dispose();
+  });
+
   it("shows XML attributes, updates them, and keeps the color of an element", async function () {
     const marks = (await vscode.extensions.getExtension("bencoden.code-notes-map").activate()).marks;
     // The tests run without the XML extension. This finds the elements that start a line.

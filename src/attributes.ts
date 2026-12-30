@@ -1,5 +1,6 @@
 // Reads the attributes of XML elements, which the XML extension doesn't report. No VS Code API calls, so it can be unit tested.
 import { Attribute, MapSymbol } from "./mapModel";
+import { lineStarts } from "./positionReader";
 
 const LANGUAGES = new Set(["xml", "xsl"]);
 const TAG_NAME = /<[^\s<>\/?!"'=]+/y;
@@ -23,14 +24,6 @@ function addTo(symbols: MapSymbol[], text: string, starts: number[]): void {
     symbol.attributes = readAttributes(text, starts[line] + character);
     addTo(symbol.children, text, starts);
   }
-}
-
-function lineStarts(text: string): number[] {
-  const starts = [0];
-  for (const match of text.matchAll(/\r\n|\r|\n/g)) {
-    starts.push(match.index + match[0].length);
-  }
-  return starts;
 }
 
 /** The attributes of the start tag at a place in the text, in file order. */
