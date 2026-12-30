@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.16.2
+- New and deleted files no longer have the **Open Diff** button, because there is nothing to compare. Clicking a deleted file still shows its old content.
+
 ## 0.16.1
 - The revert button only says **Revert**. The question before reverting files still says what they go back to.
 
