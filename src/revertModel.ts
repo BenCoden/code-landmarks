@@ -93,14 +93,40 @@ export function countFiles(count: number): string {
   return count === 1 ? "1 file" : count + " files";
 }
 
+/** What reverting these files comes down to. */
+export function verbOf(files: PlannedFile[]): "Revert" | "Remove" | "Recreate" {
+  const steps = new Set(files.map(function stepOf(file) { return file.step; }));
+  if (steps.size !== 1) {
+    return "Revert";
+  }
+  return steps.has("trash") ? "Remove" : steps.has("recreate") ? "Recreate" : "Revert";
+}
+
 export function askTitle(files: PlannedFile[], base: string): string {
-  return `Revert ${files.length === 1 ? nameOf(files[0].path) : files.length + " files"} to ${base}?`;
+  const what = files.length === 1 ? nameOf(files[0].path) : files.length + " files";
+  return `${verbOf(files)} ${what}${goesTo(files, base)}?`;
+}
+
+/** Says what was done to the files, of which some can have failed. */
+export function doneMessage(files: PlannedFile[], done: number, base: string): string {
+  const what = files.length === 1 ? nameOf(files[0].path) : countFiles(done);
+  return `${verbOf(files).replace(/e?$/, "ed")} ${what}${goesTo(files, base)}.`;
+}
+
+function goesTo(files: PlannedFile[], base: string): string {
+  switch (verbOf(files)) {
+    case "Revert": return " to " + base;
+    case "Recreate": return " from " + base;
+    case "Remove": return "";
+  }
 }
 
 /** What will happen, for below the question. */
 export function askDetail(files: PlannedFile[], refused: Refused[], notShown: number, isBranch: boolean, bin: string): string {
   const parts: string[] = [];
-  if (isBranch) {
+  if (isBranch && verbOf(files) === "Remove") {
+    parts.push("New on this branch. Commits you made since it started stay as they are.");
+  } else if (isBranch) {
     parts.push("That is the version from where this branch started. Commits you made since then stay, but their changes to these files are taken out of the working folder.");
   }
   parts.push(list(files.map(describe.bind(undefined, bin))));

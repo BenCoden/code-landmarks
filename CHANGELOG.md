@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.16.3
+- The revert button says what it does. On a new file it is **Remove**, with a trash can, and on a deleted file it is **Recreate**. The question and the message after it use the same word.
+
 ## 0.16.2
 - New and deleted files no longer have the **Open Diff** button, because there is nothing to compare. Clicking a deleted file still shows its old content.
 

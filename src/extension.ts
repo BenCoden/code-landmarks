@@ -77,6 +77,9 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.import", sharing.importAll, sharing),
     vscode.commands.registerCommand("codeNotesMap.openDiff", changes.openDiff, changes),
     vscode.commands.registerCommand("codeNotesMap.revert", reverter.revert, reverter),
+    // The same, with a name and icon that fit a new or deleted file.
+    vscode.commands.registerCommand("codeNotesMap.removeNew", reverter.revert, reverter),
+    vscode.commands.registerCommand("codeNotesMap.recreate", reverter.revert, reverter),
     vscode.commands.registerCommand("codeNotesMap.undoLastRevert", reverter.undoLast, reverter),
     vscode.commands.registerCommand("codeNotesMap.refreshChanges", refreshChanges),
     vscode.commands.registerCommand("codeNotesMap.hideFile", changes.hide, changes),
