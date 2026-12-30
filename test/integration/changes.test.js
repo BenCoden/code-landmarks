@@ -395,6 +395,13 @@ describe("changes", function () {
       await mark("markLinesReviewed", 7);
     });
 
+    it("opens the diff at a section", async function () {
+      const [, , last] = await changes.getChildren(changes.find("lines.cs"));
+      await vscode.commands.executeCommand("codeNotesMap.openDiff", last);
+      await waitFor(function opened() { return diffTab()?.input instanceof vscode.TabInputTextDiff && vscode.window.activeTextEditor?.selection.active.line === 7; });
+      assert.match(diffTab().label, /^lines\.cs/);
+    });
+
     it("reviews removed lines in the old side of a diff", async function () {
       await vscode.commands.executeCommand("codeNotesMap.openDiff", changes.find("lines.cs"));
       await waitFor(function opened() { return diffTab()?.label.startsWith("lines.cs"); });
