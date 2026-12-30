@@ -16,6 +16,7 @@ Click the Code Notes icon in the activity bar to open the map and your notes.
 
 - **Map**: the types and members in the open file, nested the way the code is, with their parameters and types.
 - **Regions**: in C#, members are grouped by the `#region` they are in. The button at the top of the map turns this off and on. Regions inside a method are not shown.
+- **Comments**: in C#, hover over a member in the map to read its `///` documentation, and the first ten `//` and `/* */` comments inside it with their line numbers. A type shows only its own comments.
 - **XML attributes**: in XML, each element shows its attributes, with `name`, `id`, and `key` first. Hover over a row to see all of them.
 - **Jump**: click a member or a region to go to it.
 - **Follow the cursor**: the map selects the member you are in as you move.
@@ -46,6 +47,7 @@ There are no accounts, license keys, or telemetry.
 |---|---|---|
 | `codeNotesMap.sortBy` | `position` | Order of the map: `position`, `name`, or `kind` |
 | `codeNotesMap.groupByRegion` | `true` | Group members by their `#region` (C# only) |
+| `codeNotesMap.showInlineComments` | `true` | Show the `//` and `/* */` comments of a member when you hover over it in the map (C# only) |
 | `codeNotesMap.followCursor` | `true` | Select the member under the cursor in the map |
 | `codeNotesMap.compareWith` | `lastCommit` | What the Changes section compares with: `lastCommit` or `mainBranch` |
 | `codeNotesMap.changesLayout` | `list` | How the Changes section shows files: `list` or `folders` |

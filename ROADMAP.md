@@ -107,9 +107,10 @@ Undo a change you don't want where you see it.
 
 ### 1.0: Full release
 
-Move from pre-release to a full release, after this task and a final check.
+Move from pre-release to a full release, after these tasks and a final check.
 
 - Color files and folders in the Explorer ([#59](https://github.com/BenCoden/code-notes-map/issues/59))
+- Show the comments of a member when hovering over it on the map ([#74](https://github.com/BenCoden/code-notes-map/issues/74))
 
 ### Later
 

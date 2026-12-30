@@ -20,3 +20,12 @@ export class PositionReader {
     return end === -1 ? undefined : end + 1;
   }
 }
+
+/** Where each line starts. */
+export function lineStarts(text: string): number[] {
+  const starts = [0];
+  for (const match of text.matchAll(/\r\n|\r|\n/g)) {
+    starts.push(match.index + match[0].length);
+  }
+  return starts;
+}
