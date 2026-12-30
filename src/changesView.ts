@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { ChangedFile, ChangedFolder, changedFiles, describeChange, folderBelow, folderOf, groupByFolder, groupByName, hasGroupName, nameOf, ReportedChange, SameName, strikeThrough, UNTRACKED, whatChanged } from "./changeModel";
+import { ChangedFile, ChangedFolder, changedFiles, describeChange, folderBelow, folderOf, groupByFolder, groupByName, hasGroupName, listByName, nameOf, ReportedChange, SameName, strikeThrough, UNTRACKED, whatChanged } from "./changeModel";
 import { findEditor } from "./documents";
 import { FileDiffs, ShownDiff } from "./fileDiffs";
 import { BaseVersions, contentOf, NO_FILE } from "./fingerprint";
@@ -54,6 +54,11 @@ export interface BlockRow {
 interface Side {
   row: FileRow;
   isOld: boolean;
+}
+
+/** A hidden file. Only for where the others go in the list. */
+interface HiddenRow {
+  file: ChangedFile;
 }
 
 type FolderRow = ChangedFolder<FileRow>;
@@ -202,13 +207,18 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       return this.rows.length === 1 ? this.rowsIn(this.rows[0]) : this.rows;
     }
     if ("repository" in row) {
-      const files = row.files.filter(this.isShown, this);
-      return showsFolders() ? contentsOf(groupByFolder(files, row.repository.rootUri.path)) : groupList(files);
+      return showsFolders()
+        ? contentsOf(groupByFolder(row.files.filter(this.isShown, this), row.repository.rootUri.path))
+        : listByName<FileRow | HiddenRow>([...row.files, ...row.hidden.map(toHiddenRow)], this.isListed.bind(this)) as Row[];
     }
     if ("folders" in row) {
       return contentsOf(row);
     }
     return "files" in row ? row.files : [];
+  }
+
+  private isListed(row: FileRow | HiddenRow): boolean {
+    return "parent" in row && this.isShown(row);
   }
 
   private isShown(row: FileRow): boolean {
@@ -860,16 +870,6 @@ function contentsOf(folder: FolderRow): Row[] {
   return [...folder.folders, ...groupByName(folder.files)];
 }
 
-/** The rows of the list, where the files of a folder are next to each other. */
-function groupList(files: FileRow[]): Row[] {
-  const folders = new Map<string, FileRow[]>();
-  for (const row of files) {
-    const folder = folderOf(row.file.path);
-    folders.set(folder, [...folders.get(folder) ?? [], row]);
-  }
-  return [...folders.values()].flatMap(groupByName<FileRow>);
-}
-
 /** The files in a folder, without its subfolders. */
 async function readNames(folder: vscode.Uri): Promise<string[] | undefined> {
   try {
@@ -888,6 +888,10 @@ function kindSuffix({ file }: FileRow): string {
 
 function isDeleted(row: FileRow): boolean {
   return row.file.kind === "Deleted";
+}
+
+function toHiddenRow(file: ChangedFile): HiddenRow {
+  return { file: file };
 }
 
 function fileOf(row: FileRow): ChangedFile {

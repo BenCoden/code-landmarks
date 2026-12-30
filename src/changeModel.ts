@@ -121,6 +121,44 @@ export function groupByName<T extends { file: ChangedFile }>(rows: T[]): (T | Sa
   return [...groups.values()].map(unwrapSingle);
 }
 
+/** Without case, and with Step2 before Step10. */
+const names = new Intl.Collator(undefined, { numeric: true, sensitivity: "accent" });
+
+/**
+ * The rows of the list: files and groups from all folders, by name and then by folder.
+ * Takes the files that aren't shown too, so the others stay in the same place and group.
+ */
+export function listByName<T extends { file: ChangedFile }>(rows: T[], isShown: (row: T) => boolean): (T | SameName<T>)[] {
+  const folders = new Map<string, T[]>();
+  for (const row of rows) {
+    const folder = folderOf(row.file.path);
+    folders.set(folder, [...folders.get(folder) ?? [], row]);
+  }
+  const list: (T | SameName<T>)[] = [];
+  for (const item of [...folders.values()].flatMap(groupByName<T>).sort(compareItems)) {
+    if (!("files" in item)) {
+      list.push(...[item].filter(isShown));
+      continue;
+    }
+    const files = item.files.filter(isShown).sort(compareItems);
+    if (files.length > 0) {
+      list.push(unwrapSingle({ name: item.name, files: files }));
+    }
+  }
+  return list;
+}
+
+function compareItems<T extends { file: ChangedFile }>(a: T | SameName<T>, b: T | SameName<T>): number {
+  const first = pathOf(a);
+  const second = pathOf(b);
+  return names.compare(nameOf(first), nameOf(second)) || names.compare(first, second) || first.localeCompare(second);
+}
+
+/** For a group, the path that a file with only its name would have. */
+function pathOf<T extends { file: ChangedFile }>(item: T | SameName<T>): string {
+  return "files" in item ? folderOf(item.files[0].file.path) + "/" + item.name : item.file.path;
+}
+
 /** Whether a file of the same folder belongs in the group with this name. */
 export function hasGroupName(path: string, name: string): boolean {
   return (withoutExtension(path) + ".").toLowerCase().startsWith(name.toLowerCase() + ".");
