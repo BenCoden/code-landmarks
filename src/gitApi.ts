@@ -27,6 +27,7 @@ export interface GitRepository {
 }
 
 export interface GitApi {
+  readonly git: { readonly path: string };
   readonly state: "uninitialized" | "initialized";
   readonly repositories: GitRepository[];
   readonly onDidChangeState: vscode.Event<string>;
