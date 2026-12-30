@@ -1,5 +1,5 @@
 import * as assert from "node:assert";
-import { ChangedFile, ChangedFolder, changedFiles, describeChange, groupByFolder, groupByName } from "../../src/changeModel";
+import { ChangedFile, ChangedFolder, changedFiles, describeChange, groupByFolder, groupByName, hasGroupName } from "../../src/changeModel";
 
 function change(path: string, status: number, originalPath = path): { path: string; originalPath: string; status: number } {
   return { path: path, originalPath: originalPath, status: status };
@@ -45,6 +45,16 @@ describe("changeModel", function () {
       return "files" in item ? item.name + ": " + item.files.length : item.file.path.slice(3);
     });
     assert.deepStrictEqual(result, ["Order: 3", "OrderLine.cs", "Shop.Core.csproj", "Shop.Web.csproj", "Page: 2", ".gitignore", ".gitattributes"]);
+  });
+
+  it("knows which files belong in a group", function () {
+    for (const name of ["Order.cs", "order.XSD", "Order.Designer.cs", "Order.Designer.vb.cs", "Order"]) {
+      assert.ok(hasGroupName("/r/" + name, "Order"), name);
+    }
+    for (const name of ["OrderLine.cs", "Order-old.cs", "My.Order.cs", ".Order"]) {
+      assert.ok(!hasGroupName("/r/" + name, "Order"), name);
+    }
+    assert.ok(!hasGroupName("/r/Shop.cs", "Shop.Core"));
   });
 
   it("describes renames, moves, and folders", function () {

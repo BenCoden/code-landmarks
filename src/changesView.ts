@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { ChangedFile, ChangedFolder, changedFiles, describeChange, folderBelow, folderOf, groupByFolder, groupByName, nameOf, ReportedChange, SameName, strikeThrough, UNTRACKED, whatChanged } from "./changeModel";
+import { ChangedFile, ChangedFolder, changedFiles, describeChange, folderBelow, folderOf, groupByFolder, groupByName, hasGroupName, nameOf, ReportedChange, SameName, strikeThrough, UNTRACKED, whatChanged } from "./changeModel";
 import { findEditor } from "./documents";
 import { FileDiffs, ShownDiff } from "./fileDiffs";
 import { BaseVersions, contentOf, NO_FILE } from "./fingerprint";
@@ -28,7 +28,7 @@ interface RepositoryRow {
   base: Base;
   /** The files that aren't hidden. */
   files: FileRow[];
-  hidden: number;
+  hidden: ChangedFile[];
 }
 
 interface FileRow {
@@ -79,6 +79,12 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   private onlyUnreviewed = false;
   private readonly bases = new BaseVersions();
   private readonly diffs = new FileDiffs();
+  /** The names of the files in a folder, read once per refresh. Undefined when it can't be read. */
+  private readonly filesOnDisk = new Map<string, Promise<string[] | undefined>>();
+  /** The files that Expand All opened. */
+  private opened = new Set<string>();
+  /** Part of the id of each row. VS Code only opens a row by itself when it hasn't seen its id. */
+  private generation = 0;
   /** Keeps the marks in open editors right while this section is closed. */
   hasMarkedEditors = false;
 
@@ -86,6 +92,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     this.view = vscode.window.createTreeView("codeNotesMap.changes", {
       treeDataProvider: this,
       canSelectMany: true,
+      showCollapseAll: true,
       // The state of a folder follows from its files.
       manageCheckboxStateManually: true
     });
@@ -118,6 +125,62 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
 
   getChildren(row?: Row): Row[] | Promise<Row[]> {
     return row && "file" in row ? this.blocksOf(row) : this.rowsIn(row);
+  }
+
+  /** VS Code needs this to select a row again after Expand All. */
+  getParent(row: Row): Row | undefined {
+    if ("block" in row) {
+      return row.parent;
+    }
+    return this.pathTo(this.idOf(row), undefined)?.at(-1);
+  }
+
+  /** The rows around the one with this id, from the top. Undefined when it isn't in there. */
+  private pathTo(id: string, inside: Row | undefined): Row[] | undefined {
+    for (const row of this.rowsIn(inside)) {
+      if (this.idOf(row) === id) {
+        return [];
+      }
+      const path = this.pathTo(id, row);
+      if (path) {
+        return [row, ...path];
+      }
+    }
+    return undefined;
+  }
+
+  private idOf(row: Row): string {
+    return this.generation + "|" + nameId(row);
+  }
+
+  private isOpened(row: FileRow): boolean {
+    return this.opened.has(row.uri.toString());
+  }
+
+  /** Opens folders, groups, and the changed lines of each file. */
+  async expandAll(): Promise<void> {
+    await vscode.window.withProgress({ location: { viewId: "codeNotesMap.changes" } }, this.compareAll.bind(this));
+    const [selected] = this.view.selection;
+    this.opened = new Set(this.rows.flatMap(filesOf).map(function toText(row) { return row.uri.toString(); }));
+    this.generation++;
+    this.changed.fire();
+    const file = selected && "block" in selected ? selected.parent : selected;
+    if (file && this.view.visible && this.pathTo(this.idOf(file), undefined)) {
+      await this.view.reveal(selected, { select: true, focus: false });
+    }
+  }
+
+  private async compareAll(): Promise<void> {
+    await this.compare(this.rows.flatMap(filesOf));
+  }
+
+  /** Does this in batches. VS Code asks for all open files at once, which would start Git once or twice for each. */
+  private async compare(files: FileRow[]): Promise<void> {
+    await inBatches(files, this.hasLines.bind(this));
+  }
+
+  private async hasLines(row: FileRow): Promise<boolean> {
+    return await this.diffOf(row) !== undefined;
   }
 
   private rowsIn(row: Row | undefined): Row[] {
@@ -166,14 +229,16 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     return this.reviews.of(row.parent.repository.rootUri).reviewed[pathIn(row)];
   }
 
-  getTreeItem(row: Row): vscode.TreeItem {
+  getTreeItem(row: Row): vscode.TreeItem | Promise<vscode.TreeItem> {
     if ("block" in row) {
-      return blockItem(row);
+      const item = blockItem(row);
+      item.id = this.idOf(row);
+      return item;
     }
     if ("folders" in row) {
       const item = new vscode.TreeItem(row.name, vscode.TreeItemCollapsibleState.Expanded);
       item.resourceUri = vscode.Uri.file(row.path);
-      item.id = "folder:" + row.path;
+      item.id = this.idOf(row);
       item.contextValue = "changedFolder";
       item.checkboxState = checkbox(filesIn(row));
       item.iconPath = vscode.ThemeIcon.Folder;
@@ -181,27 +246,19 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     }
     if ("repository" in row) {
       const item = new vscode.TreeItem(nameOf(row.repository.rootUri.path), vscode.TreeItemCollapsibleState.Expanded);
-      item.id = row.repository.rootUri.toString();
+      item.id = this.idOf(row);
       item.description = "compared with " + row.base.label;
       item.iconPath = new vscode.ThemeIcon("repo");
       return item;
     }
     if ("files" in row) {
-      const { file, parent } = row.files[0];
-      const item = new vscode.TreeItem(row.name, vscode.TreeItemCollapsibleState.Expanded);
-      item.id = "name:" + folderOf(file.path) + "/" + row.name;
-      const folder = showsFolders() ? "" : folderBelow(file.path, parent.repository.rootUri.path);
-      item.description = row.files.length + " files" + (folder && " \u00B7 " + folder);
-      item.iconPath = new vscode.ThemeIcon("files");
-      item.contextValue = "changedGroup";
-      item.checkboxState = checkbox(row.files);
-      return item;
+      return row.files.every(isDeleted) ? this.deletedGroupItem(row) : this.groupItem(row);
     }
     const name = nameOf(row.file.path);
     const item = new vscode.TreeItem(row.file.kind === "Deleted" ? strikeThrough(name) : name, row.file.kind === "Deleted" || row.diff === null
       ? vscode.TreeItemCollapsibleState.None
-      : vscode.TreeItemCollapsibleState.Collapsed);
-    item.id = row.uri.toString();
+      : this.isOpened(row) ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
+    item.id = this.idOf(row);
     const change = showsFolders() ? whatChanged(row.file) : describeChange(row.file, row.parent.repository.rootUri.path);
     const part = this.partReviewed(row);
     item.description = part ? part + " \u00B7 " + change : change;
@@ -219,6 +276,46 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       ? { command: "codeNotesMap.openDiff", title: "Open Diff", arguments: [row] }
       : { command: "vscode.open", title: "Open File", arguments: [row.uri] };
     return item;
+  }
+
+  private groupItem(row: NameRow): vscode.TreeItem {
+    const { file, parent } = row.files[0];
+    const item = new vscode.TreeItem(row.name, vscode.TreeItemCollapsibleState.Expanded);
+    item.id = this.idOf(row);
+    const folder = showsFolders() ? "" : folderBelow(file.path, parent.repository.rootUri.path);
+    item.description = row.files.length + " files" + (folder && " \u00B7 " + folder);
+    item.iconPath = new vscode.ThemeIcon("files");
+    item.contextValue = "changedGroup";
+    item.checkboxState = checkbox(row.files);
+    return item;
+  }
+
+  /** A group with only deleted files in it. The line is for when nothing with its name is left. */
+  private async deletedGroupItem(row: NameRow): Promise<vscode.TreeItem> {
+    const item = this.groupItem(row);
+    if (await this.isGone(row)) {
+      item.label = strikeThrough(row.name);
+      item.tooltip = `${row.name}\n${item.description}\nAll files deleted`;
+      item.accessibilityInformation = { label: `${row.name}, ${item.description}, all files deleted` };
+    }
+    return item;
+  }
+
+  /** Looks further than the rows: at reviewed, hidden, and unchanged files with the same name. */
+  private async isGone(row: NameRow): Promise<boolean> {
+    const { file, uri, parent } = row.files[0];
+    const folder = folderOf(file.path);
+    for (const other of [...parent.files.map(fileOf), ...parent.hidden]) {
+      if (other.kind !== "Deleted" && folderOf(other.path) === folder && hasGroupName(other.path, row.name)) {
+        return false;
+      }
+    }
+    const folderUri = uri.with({ path: folder });
+    const key = folderUri.toString();
+    const reading = this.filesOnDisk.get(key) ?? readNames(folderUri);
+    this.filesOnDisk.set(key, reading);
+    const names = await reading;
+    return names !== undefined && !names.some(function isLeft(name) { return hasGroupName(name, row.name); });
   }
 
   async openDiff(row: FileRow): Promise<void> {
@@ -529,23 +626,25 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
         missingBase = true;
         continue;
       }
-      const row: RepositoryRow = { repository: repository, base: base, files: [], hidden: 0 };
+      const row: RepositoryRow = { repository: repository, base: base, files: [], hidden: [] };
       const state = this.reviews.of(repository.rootUri);
       for (const file of await readFiles(repository, base)) {
         const fileRow = { file: file, uri: repository.rootUri.with({ path: file.path }), parent: row, reviewed: false };
         if (isHidden(state, pathIn(fileRow))) {
-          row.hidden++;
+          row.hidden.push(file);
         } else {
           row.files.push(fileRow);
         }
       }
       await this.readReviews(row.files);
+      await this.compare(row.files.filter(this.isOpened, this));
       rows.push(row);
     }
     if (request !== this.request) {
       return;
     }
     this.rows = rows.length > 1 ? rows.filter(hasFiles) : rows;
+    this.filesOnDisk.clear();
     this.view.description = this.rows.length === 1 ? "compared with " + this.rows[0].base.label : undefined;
     this.missingBase = missingBase;
     this.show();
@@ -553,7 +652,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
 
   private show(): void {
     const files = this.rows.flatMap(filesOf);
-    const hidden = this.rows.reduce(function add(sum, row) { return sum + row.hidden; }, 0);
+    const hidden = this.rows.reduce(function add(sum, row) { return sum + row.hidden.length; }, 0);
     this.view.message = files.length + hidden > 0
       ? progress(files.length - files.filter(isUnreviewed).length, files.length, hidden)
       : this.emptyMessage(this.missingBase);
@@ -659,6 +758,19 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   }
 }
 
+function nameId(row: Row): string {
+  if ("block" in row) {
+    return [row.parent.uri.toString(), row.block.line, row.block.removedLine].join("#");
+  }
+  if ("folders" in row) {
+    return "folder:" + row.path;
+  }
+  if ("repository" in row) {
+    return row.repository.rootUri.toString();
+  }
+  return "files" in row ? "name:" + folderOf(row.files[0].file.path) + "/" + row.name : row.uri.toString();
+}
+
 function showsFolders(): boolean {
   return vscode.workspace.getConfiguration("codeNotesMap").get<string>("changesLayout", "list") === "folders";
 }
@@ -677,8 +789,27 @@ function groupList(files: FileRow[]): Row[] {
   return [...folders.values()].flatMap(groupByName<FileRow>);
 }
 
+/** The files in a folder, without its subfolders. */
+async function readNames(folder: vscode.Uri): Promise<string[] | undefined> {
+  try {
+    const entries = await vscode.workspace.fs.readDirectory(folder);
+    return entries.filter(function isFile([, type]) { return !(type & vscode.FileType.Directory); }).map(function nameIn([name]) { return name; });
+  } catch (error) {
+    // Git removes a folder with its last file.
+    return error instanceof vscode.FileSystemError && error.code === "FileNotFound" ? [] : undefined;
+  }
+}
+
+function isDeleted(row: FileRow): boolean {
+  return row.file.kind === "Deleted";
+}
+
+function fileOf(row: FileRow): ChangedFile {
+  return row.file;
+}
+
 function hasFiles(row: RepositoryRow): boolean {
-  return row.files.length + row.hidden > 0;
+  return row.files.length + row.hidden.length > 0;
 }
 
 function emptyFile(uri: vscode.Uri): vscode.Uri {
@@ -727,7 +858,6 @@ function touches(block: Block, first: number, last: number, isOld: boolean): boo
 function blockItem(row: BlockRow): vscode.TreeItem {
   const { block, diff } = row;
   const item = new vscode.TreeItem(whereIs(block), vscode.TreeItemCollapsibleState.None);
-  item.id = [row.parent.uri.toString(), block.line, block.removedLine].join("#");
   const lines = block.added > 0
     ? diff.afterText.slice(block.line, block.line + block.added)
     : diff.beforeText.slice(block.removedLine, block.removedLine + block.removed);

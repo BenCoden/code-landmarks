@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0
+- **Expand All** and **Collapse All** in the Changes section. Expand All opens folders, groups, and the changed lines under each file.
+- A group of files with the same name has a line through its name when all of them are deleted. There is no line while a hidden or unchanged file with that name is left in the folder.
+
 ## 0.14.0
 - Color files and folders. Right-click one or more of them in the Explorer or in the Changes section and choose **Color File or Folder**. The color shows on the name in the Explorer, on the editor tab, and in Changes.
 - A changed file with a color shows your color in place of the one from Git. The letter from Git, such as M, stays.

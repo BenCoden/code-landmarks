@@ -120,6 +120,114 @@ describe("changes", function () {
     await waitFor(function gone() { return !changes.find("kept.xsd"); });
   });
 
+  describe("a group whose files are deleted", function () {
+    let names;
+
+    async function change(name, text) {
+      const file = path.join(root, name);
+      if (text === undefined) {
+        fs.rmSync(file);
+      } else {
+        write(name, text);
+      }
+      await status();
+    }
+
+    function group() {
+      return changes.getChildren().find(function matches(row) { return row.name === "Order"; });
+    }
+
+    async function label() {
+      return (await changes.getTreeItem(group())).label;
+    }
+
+    async function waitForKind(name, kind) {
+      await waitFor(function matches() { return changes.find(name)?.file.kind === kind; });
+    }
+
+    before(async function () {
+      await vscode.workspace.getConfiguration("codeNotesMap").update("mainBranch", undefined, vscode.ConfigurationTarget.Global);
+      await vscode.commands.executeCommand("codeNotesMap.compareWithLastCommit");
+      names = ["sets/Order.cs", "sets/Order.Designer.cs", "sets/Order.xsd", "sets/OrderLine.cs"];
+      for (const name of names) {
+        write(name, "x\n");
+      }
+      git("add", "sets");
+      git("commit", "-m", "sets", "--", "sets");
+      await change("sets/Order.cs");
+      await change("sets/Order.Designer.cs");
+      await waitFor(group);
+      await waitForKind("Order.Designer.cs", "Deleted");
+    });
+
+    after(async function () {
+      for (const name of names) {
+        write(name, "x\n");
+      }
+      await status();
+      await waitFor(function clean() { return !group() && !changes.find("Order.xsd"); });
+    });
+
+    it("has no line while an unchanged file with the name is left", async function () {
+      assert.strictEqual(await label(), "Order");
+    });
+
+    it("has a line when all are deleted, in both layouts", async function () {
+      await change("sets/Order.xsd");
+      await waitForKind("Order.xsd", "Deleted");
+      const item = await changes.getTreeItem(group());
+      assert.strictEqual(item.label, "O\u0335r\u0335d\u0335e\u0335r\u0335");
+      assert.strictEqual(item.accessibilityInformation.label, "Order, 3 files \u00B7 sets, all files deleted");
+      assert.strictEqual(item.tooltip, "Order\n3 files \u00B7 sets\nAll files deleted");
+      assert.strictEqual(item.contextValue, "changedGroup");
+
+      await vscode.commands.executeCommand("codeNotesMap.showChangesAsFolders");
+      const folder = changes.getChildren().find(function matches(row) { return row.name === "sets"; });
+      assert.strictEqual(changes.getTreeItem(folder).label, "sets");
+      assert.strictEqual((await changes.getTreeItem(changes.getChildren(folder)[0])).label, item.label);
+      await vscode.commands.executeCommand("codeNotesMap.showChangesAsList");
+    });
+
+    it("has no line while a hidden file is not deleted", async function () {
+      await change("sets/Order.xsd", "changed\n");
+      await waitForKind("Order.xsd", "Changed");
+      assert.strictEqual(changes.getTreeItem(group()).label, "Order");
+      await changes.hide(changes.find("Order.xsd"));
+      assert.strictEqual(group().files.length, 2);
+      assert.strictEqual(await label(), "Order");
+
+      await change("sets/Order.xsd");
+      await waitFor(function gone() { return group().files[0].parent.hidden[0]?.kind === "Deleted"; });
+      assert.notStrictEqual(await label(), "Order");
+      await changes.unhideAll();
+    });
+
+    it("has no line while a reviewed file that isn't shown is not deleted", async function () {
+      await change("sets/Order.xsd", "changed\n");
+      await waitForKind("Order.xsd", "Changed");
+      await changes.setReviewed([changes.find("Order.xsd")], true);
+      changes.showOnlyUnreviewed(true);
+      assert.strictEqual(group().files.length, 2);
+      assert.strictEqual(await label(), "Order");
+      changes.showOnlyUnreviewed(false);
+      await changes.setReviewed([changes.find("Order.xsd")], false);
+      await change("sets/Order.xsd");
+      await waitForKind("Order.xsd", "Deleted");
+    });
+
+    it("loses the line when a file is restored, and has it when the whole folder is gone", async function () {
+      await change("sets/OrderLine.cs");
+      fs.rmSync(path.join(root, "sets"), { recursive: true, force: true });
+      await status();
+      await waitForKind("OrderLine.cs", "Deleted");
+      assert.notStrictEqual(await label(), "Order");
+
+      await change("sets/Order.cs", "x\n");
+      await waitFor(function restored() { return !changes.find("Order.cs"); });
+      assert.strictEqual(await label(), "Order");
+    });
+  });
+
   it("opens the diff of changed, renamed, new, and deleted files", async function () {
     for (const [name, before] of [["kept.cs", "one\n"], ["renamed.cs", "a file that"], ["new.cs", ""], ["gone.cs", "x\n"]]) {
       await vscode.commands.executeCommand("codeNotesMap.openDiff", changes.find(name));
@@ -238,6 +346,35 @@ describe("changes", function () {
       const [, , last] = await changes.getChildren(changes.find("lines.cs"));
       await vscode.commands.executeCommand("codeNotesMap.goToChange", last);
       assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 7);
+    });
+
+    it("opens the lines of every file at once, and a refresh keeps the rows", async function () {
+      const { Collapsed, Expanded } = vscode.TreeItemCollapsibleState;
+      const before = changes.getTreeItem(changes.find("lines.cs"));
+      await vscode.commands.executeCommand("codeNotesMap.expandAllChanges");
+      const opened = changes.getTreeItem(changes.find("lines.cs"));
+      assert.strictEqual(before.collapsibleState, Collapsed);
+      assert.strictEqual(opened.collapsibleState, Expanded);
+      // VS Code opens rows it hasn't seen before, and keeps the ones it knows as they are.
+      assert.notStrictEqual(opened.id, before.id);
+
+      write("later.cs", "x\n");
+      await status();
+      await waitFor(function listed() { return changes.find("later.cs"); });
+      assert.strictEqual(changes.getTreeItem(changes.find("lines.cs")).id, opened.id);
+      assert.strictEqual(changes.getTreeItem(changes.find("later.cs")).collapsibleState, Collapsed);
+
+      const [line] = await changes.getChildren(changes.find("lines.cs"));
+      assert.strictEqual(changes.getParent(line), changes.find("lines.cs"));
+      assert.strictEqual(changes.getParent(changes.find("lines.cs")), undefined);
+      await vscode.commands.executeCommand("codeNotesMap.showChangesAsFolders");
+      assert.strictEqual(changes.getParent(changes.find("renamed.cs")).name, "src");
+      await vscode.commands.executeCommand("codeNotesMap.showChangesAsList");
+
+      await vscode.commands.executeCommand("codeNotesMap.collapseAllChanges");
+      fs.rmSync(path.join(root, "later.cs"));
+      await status();
+      await waitFor(function gone() { return !changes.find("later.cs"); });
     });
 
     it("reviews a block, a line, and the rest", async function () {
