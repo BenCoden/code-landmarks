@@ -83,7 +83,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.showChangesAsList", showChangesAsList),
     vscode.commands.registerCommand("codeNotesMap.showChangesAsFolders", showChangesAsFolders),
     vscode.commands.registerCommand("codeNotesMap.expandAllChanges", changes.expandAll, changes),
-    vscode.commands.registerCommand("codeNotesMap.collapseAllChanges", collapseAllChanges),
+    vscode.commands.registerCommand("codeNotesMap.collapseAllChanges", changes.collapseAll, changes),
     vscode.commands.registerCommand("codeNotesMap.goTo", map.goTo, map),
     vscode.commands.registerCommand("codeNotesMap.refresh", map.refresh, map),
     vscode.commands.registerCommand("codeNotesMap.filter", showFilter),
@@ -220,8 +220,6 @@ function groupByRegion(): Thenable<void> { return setOption("groupByRegion", tru
 function ungroupRegions(): Thenable<void> { return setOption("groupByRegion", false); }
 
 function refreshChanges(): Promise<void> { return changes.refresh(); }
-/** VS Code adds the button itself, but not to the Command Palette. */
-function collapseAllChanges(): Thenable<void> { return vscode.commands.executeCommand("workbench.actions.treeView.codeNotesMap.changes.collapseAll"); }
 function compareWithLastCommit(): Thenable<void> { return setOption("compareWith", "lastCommit"); }
 function compareWithMainBranch(): Thenable<void> { return setOption("compareWith", "mainBranch"); }
 

@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.15.0
-- **Expand All** and **Collapse All** in the Changes section. Expand All opens folders, groups, and the changed lines under each file.
+- A button at the top of the Changes section opens everything: folders, groups, and the changed lines under each file. Click it again to close everything.
 - A group of files with the same name has a line through its name when all of them are deleted. There is no line while a hidden or unchanged file with that name is left in the folder.
 
 ## 0.14.0

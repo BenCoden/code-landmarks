@@ -351,7 +351,12 @@
         },
         {
           "command": "codeNotesMap.expandAllChanges",
-          "when": "view == codeNotesMap.changes",
+          "when": "view == codeNotesMap.changes && !codeNotesMap.changesExpanded",
+          "group": "navigation@9"
+        },
+        {
+          "command": "codeNotesMap.collapseAllChanges",
+          "when": "view == codeNotesMap.changes && codeNotesMap.changesExpanded",
           "group": "navigation@9"
         },
         {

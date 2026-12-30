@@ -92,7 +92,6 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     this.view = vscode.window.createTreeView("codeNotesMap.changes", {
       treeDataProvider: this,
       canSelectMany: true,
-      showCollapseAll: true,
       // The state of a folder follows from its files.
       manageCheckboxStateManually: true
     });
@@ -154,20 +153,32 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   }
 
   private isOpened(row: FileRow): boolean {
-    return this.opened.has(row.uri.toString());
+    return this.opened.has(uriText(row));
   }
 
   /** Opens folders, groups, and the changed lines of each file. */
   async expandAll(): Promise<void> {
     await vscode.window.withProgress({ location: { viewId: "codeNotesMap.changes" } }, this.compareAll.bind(this));
     const [selected] = this.view.selection;
-    this.opened = new Set(this.rows.flatMap(filesOf).map(function toText(row) { return row.uri.toString(); }));
+    this.opened = new Set(this.rows.flatMap(filesOf).map(uriText));
     this.generation++;
-    this.changed.fire();
+    this.show();
     const file = selected && "block" in selected ? selected.parent : selected;
     if (file && this.view.visible && this.pathTo(this.idOf(file), undefined)) {
       await this.view.reveal(selected, { select: true, focus: false });
     }
+  }
+
+  async collapseAll(): Promise<void> {
+    this.opened.clear();
+    this.showExpandButton();
+    // VS Code has no function for this, but every tree has this command.
+    await vscode.commands.executeCommand("workbench.actions.treeView.codeNotesMap.changes.collapseAll");
+  }
+
+  /** One button at the top does both. It closes everything while files from the last Expand All are listed. */
+  private showExpandButton(): void {
+    void vscode.commands.executeCommand("setContext", "codeNotesMap.changesExpanded", this.rows.flatMap(filesOf).some(this.isOpened, this));
   }
 
   private async compareAll(): Promise<void> {
@@ -645,6 +656,8 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     }
     this.rows = rows.length > 1 ? rows.filter(hasFiles) : rows;
     this.filesOnDisk.clear();
+    // A file that is changed again after a commit starts closed.
+    this.opened = new Set(this.rows.flatMap(filesOf).filter(this.isOpened, this).map(uriText));
     this.view.description = this.rows.length === 1 ? "compared with " + this.rows[0].base.label : undefined;
     this.missingBase = missingBase;
     this.show();
@@ -657,6 +670,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       ? progress(files.length - files.filter(isUnreviewed).length, files.length, hidden)
       : this.emptyMessage(this.missingBase);
     void vscode.commands.executeCommand("setContext", "codeNotesMap.hasHiddenFiles", this.hasHidden());
+    this.showExpandButton();
     this.changed.fire();
   }
 
@@ -756,6 +770,10 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   find(name: string): FileRow | undefined {
     return this.rows.flatMap(filesOf).find(function matches(row) { return nameOf(row.file.path) === name; });
   }
+}
+
+function uriText(row: FileRow): string {
+  return row.uri.toString();
 }
 
 function nameId(row: Row): string {
