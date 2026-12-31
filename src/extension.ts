@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { ChangesView } from "./changesView";
+import { CodeLinks } from "./codeLinks";
 import { CodeStyles } from "./codeStyles";
 import { isColorName, pickColor } from "./colors";
 import { findEditor } from "./documents";
@@ -49,6 +50,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
   const sharing = new Sharing(notes, marks, markStore, fileColors);
   const reverter = new Reverter(changes, context.storageUri ?? context.globalStorageUri);
   const codeStyles = new CodeStyles();
+  const codeLinks = new CodeLinks();
   const reviewEditor = new ReviewEditor(changes);
   context.subscriptions.push(
     source,
@@ -59,6 +61,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
     changes,
     reviewEditor,
     codeStyles,
+    codeLinks,
     fileColors,
     reverter,
     reverter.onDidMoveFiles(notes.onFilesRenamed, notes),

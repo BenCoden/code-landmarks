@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.24.0
+- Link from a comment in C# to another place in the code. Type `[[` to get suggestions, and Ctrl+click the link to go there.
+  - `[[Total]]` or `[[OrderService.Total]]` goes to a member in the same file, and `[[#Pricing]]` to a `// # Pricing` heading.
+  - `[[OrderService.cs]]` goes to a file in the workspace, and `[[OrderService.cs#Total]]` to a member or heading in it.
+  - When more than one place fits, you choose from a list.
+- New setting `codeNotesMap.commentLinks` to turn links off.
+
 ## 0.23.0
 - Marks in `//` comments of C# make them easier to read. Put a space after the slashes:
   - `// # Pricing` is a heading. It is bold, and it is on the map, where a click goes to it.

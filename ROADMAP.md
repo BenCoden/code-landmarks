@@ -128,6 +128,12 @@ Make comments easier to read, and find your way by their headings.
 
 - Style comments, and show their headings on the map ([#58](https://github.com/BenCoden/code-notes-map/issues/58))
 
+### 0.24: Links in comments
+
+Go from a comment to the code it is about.
+
+- Link from one place in the code to another ([#20](https://github.com/BenCoden/code-notes-map/issues/20))
+
 ## Next
 
 ### 1.0: Full release
@@ -144,4 +150,3 @@ Move from pre-release to a full release, after these tasks and a final check.
 Ideas without a planned version.
 
 - Share notes with a team through a file in the repository ([#19](https://github.com/BenCoden/code-notes-map/issues/19))
-- Link from one place in the code to another ([#20](https://github.com/BenCoden/code-notes-map/issues/20))

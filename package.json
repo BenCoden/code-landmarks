@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Sticky notes for your code, a map of the classes and methods in the open file, colors and highlights, and a list of Git changes to review.",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -700,6 +700,11 @@
           "type": "boolean",
           "default": true,
           "description": "Show **bold**, *italic*, and ~~strikethrough~~ text in // comments. C# only."
+        },
+        "codeNotesMap.commentLinks": {
+          "type": "boolean",
+          "default": true,
+          "description": "Make links such as [[Total]] and [[OrderService.cs#Total]] in comments work, with suggestions while you type. C# only."
         },
         "codeNotesMap.followCursor": {
           "type": "boolean",
