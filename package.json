@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Sticky notes for your code, a map of the classes and methods in the open file, colors and highlights, and a list of Git changes to review.",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,

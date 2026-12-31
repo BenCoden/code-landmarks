@@ -8,15 +8,26 @@ import { Marks } from "./marks";
 import { memberTooltip } from "./memberTooltip";
 import { Notes } from "./notes";
 import { readRegions } from "./regions";
+import { SameNameFiles } from "./sameNameFiles";
 import { SymbolSource } from "./symbolSource";
 
-export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposable {
+/** The first row, when other files in the folder share the name of the open file. */
+interface FileGroup {
+  id: string;
+  files: vscode.Uri[];
+}
+
+type MapRow = MapNode | FileGroup | vscode.Uri;
+
+export class MapView implements vscode.TreeDataProvider<MapRow>, vscode.Disposable {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
 
-  private readonly view: vscode.TreeView<MapNode>;
+  private readonly view: vscode.TreeView<MapRow>;
   private readonly subscriptions: vscode.Disposable[] = [];
   private document: vscode.TextDocument | undefined;
+  private readonly sameName = new SameNameFiles();
+  private fileGroup: FileGroup | undefined;
   private nodes: MapNode[] = [];
   private noteTexts = new Map<string, string[]>();
   private filter = "";
@@ -28,6 +39,8 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     this.subscriptions.push(
       this.changed,
       this.view,
+      this.sameName,
+      this.sameName.onDidChange(this.onFilesChanged, this),
       this.view.onDidChangeVisibility(this.onVisibilityChanged, this),
       vscode.window.onDidChangeActiveTextEditor(this.onEditorChanged, this),
       vscode.window.onDidChangeTextEditorSelection(this.onSelectionChanged, this),
@@ -45,15 +58,24 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     }
   }
 
-  getChildren(node?: MapNode): MapNode[] {
-    return node ? node.children : this.nodes;
+  getChildren(row?: MapRow): MapRow[] {
+    if (!row) {
+      return this.fileGroup ? [this.fileGroup, ...this.nodes] : this.nodes;
+    }
+    return row instanceof vscode.Uri ? [] : "files" in row ? row.files : row.children;
   }
 
-  getParent(node: MapNode): MapNode | undefined {
-    return node.parent;
+  getParent(row: MapRow): MapRow | undefined {
+    return row instanceof vscode.Uri ? this.fileGroup : "files" in row ? undefined : row.parent;
   }
 
-  getTreeItem(node: MapNode): vscode.TreeItem {
+  getTreeItem(node: MapRow): vscode.TreeItem {
+    if (node instanceof vscode.Uri) {
+      return fileItem(node);
+    }
+    if ("files" in node) {
+      return groupItem(node);
+    }
     const symbol = node.symbol;
     const item = new vscode.TreeItem(symbol.name, this.collapsibleState(node));
     // A separate id while filtering keeps matches open without losing the rows you collapsed.
@@ -82,8 +104,8 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
   }
 
   /** Reads the comments only when they are shown, so the map stays fast. */
-  resolveTreeItem(item: vscode.TreeItem, node: MapNode): vscode.TreeItem {
-    if (!this.document || !this.mayHaveComments(node)) {
+  resolveTreeItem(item: vscode.TreeItem, node: MapRow): vscode.TreeItem {
+    if (node instanceof vscode.Uri || "files" in node || !this.document || !this.mayHaveComments(node)) {
       return item;
     }
     const { languageId } = this.document;
@@ -156,6 +178,7 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
 
   private watchSymbols(): void {
     this.source.want("map", this.document && this.view.visible ? [this.document] : []);
+    this.sameName.want(this.view.visible ? this.document?.uri : undefined);
   }
 
   private onEditorChanged(editor: vscode.TextEditor | undefined): void {
@@ -170,6 +193,17 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     this.document = editor?.document;
     this.watchSymbols();
     this.rebuild();
+  }
+
+  private onFilesChanged(): void {
+    this.groupFiles();
+    this.changed.fire();
+  }
+
+  /** Not while filtering, because a filter is for the members of this file. */
+  private groupFiles(): void {
+    const files = this.filter ? [] : this.sameName.files();
+    this.fileGroup = files.length > 0 ? { id: "same-name-files", files: files } : undefined;
   }
 
   private onSymbolsChanged(document: vscode.TextDocument): void {
@@ -211,6 +245,7 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     const regions = this.document && symbols.length > 0 ? readRegions(this.document.languageId, this.document.getText()) : [];
     this.nodes = buildMap(symbols, sortOrder(), this.filter, setting("groupByRegion", true) ? regions : []);
     void vscode.commands.executeCommand("setContext", "codeNotesMap.hasRegions", regions.length > 0);
+    this.groupFiles();
     this.readNotes();
     this.view.message = this.message();
     this.changed.fire();
@@ -250,7 +285,7 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     }
     const editor = findEditor(this.document);
     const node = editor && findNodeAt(this.nodes, cursorPosition(editor));
-    if (!node || this.view.selection[0]?.id === node.id) {
+    if (!node || this.selectedNode()?.id === node.id) {
       return;
     }
     try {
@@ -260,11 +295,16 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     }
   }
 
+  private selectedNode(): MapNode | undefined {
+    const row = this.view.selection[0];
+    return row && "symbol" in row ? row : undefined;
+  }
+
   /** For integration tests. */
   snapshot(): { rows: string[]; selected: string | undefined; message: string | undefined } {
     const rows: string[] = [];
     addRows(this.nodes, "", rows);
-    return { rows: rows, selected: this.view.selection[0]?.symbol.name, message: this.view.message };
+    return { rows: rows, selected: this.selectedNode()?.symbol.name, message: this.view.message };
   }
 
   /** For integration tests. */
@@ -279,6 +319,25 @@ function setting<T>(name: string, fallback: T): T {
 
 function sortOrder(): SortOrder {
   return setting<SortOrder>("sortBy", "position");
+}
+
+function groupItem({ id, files }: FileGroup): vscode.TreeItem {
+  const item = new vscode.TreeItem("Same Name", vscode.TreeItemCollapsibleState.Expanded);
+  item.id = id;
+  item.description = files.length === 1 ? "1 file" : files.length + " files";
+  item.tooltip = "Other files in this folder with the same name";
+  item.iconPath = new vscode.ThemeIcon("files");
+  item.contextValue = "sameName";
+  return item;
+}
+
+/** With the icon of its type, and the color it has in the Explorer. */
+function fileItem(file: vscode.Uri): vscode.TreeItem {
+  const item = new vscode.TreeItem(file);
+  item.iconPath = vscode.ThemeIcon.File;
+  item.contextValue = "sameNameFile";
+  item.command = { command: "vscode.open", title: "Open File", arguments: [file] };
+  return item;
 }
 
 function symbolIcon(kind: string, color: ColorName | undefined): vscode.ThemeIcon {

@@ -20,6 +20,7 @@ Click the Code Notes icon in the activity bar to open the map and your notes.
 - **XML attributes**: in XML, each element shows its attributes, with `name`, `id`, and `key` first. Hover over a row to see all of them.
 - **Comments on the map**: the comment of a member is on its row. In C# this is the `<summary>`. In XML it is the comment above an element or after it on the same line, and the `xs:documentation` text. Hover over a row to read all of it.
 - **Jump**: click a member or a region to go to it.
+- **Same name**: other files in the folder that share the name of the open file, such as `Order.xsd` and `Order.Designer.cs` for `Order.cs`, are listed at the top of the map. Click one to open it.
 - **Follow the cursor**: the map selects the member you are in as you move.
 - **Sort and filter**: sort by position, name, or kind from the **...** menu, or filter by part of a name or an XML attribute.
 - **Colors**: right-click a member in the map, or in the editor, to give it a color. It shows on the map, behind the code, and in the scroll bar.

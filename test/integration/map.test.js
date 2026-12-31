@@ -259,7 +259,7 @@ describe("code map", function () {
       return undefined;
     }
     const settings = vscode.workspace.getConfiguration("codeNotesMap");
-    await open("Orders.xsd");
+    await open("Schema.xsd");
     await waitFor(function loaded() { return find(map.getChildren(), "name=\"Total\""); });
     const type = find(map.getChildren(), "name=\"Order\"");
     const total = find(map.getChildren(), "name=\"Total\"");
