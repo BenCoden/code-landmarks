@@ -1,8 +1,8 @@
 {
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
-  "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.18.0",
+  "description": "Sticky notes for your code, a map of the classes and methods in the open file, colors and highlights, and a list of Git changes to review.",
+  "version": "0.18.1",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -10,7 +10,7 @@
     "type": "git",
     "url": "https://github.com/BenCoden/code-notes-map.git"
   },
-  "homepage": "https://github.com/BenCoden/code-notes-map#readme",
+  "homepage": "https://bencoden.com/code-notes-map/",
   "bugs": {
     "url": "https://github.com/BenCoden/code-notes-map/issues"
   },
@@ -25,12 +25,28 @@
     "Other"
   ],
   "keywords": [
-    "code map",
-    "outline",
+    "code notes",
     "notes",
     "sticky notes",
+    "annotations",
+    "code map",
+    "code outline",
+    "outline",
+    "symbols",
+    "navigation",
     "highlight",
-    "c#"
+    "colors",
+    "regions",
+    "code review",
+    "review",
+    "git",
+    "git changes",
+    "diff",
+    "revert",
+    "csharp",
+    "c#",
+    ".net",
+    "xml"
   ],
   "icon": "media/icon.png",
   "main": "./dist/extension.js",

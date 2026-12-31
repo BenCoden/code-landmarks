@@ -1,6 +1,6 @@
 # Code Notes & Map
 
-Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights. It is all still there when you reopen the file.
+Code Notes & Map is a VS Code extension that pins sticky notes to your code, shows the classes and methods in the open file as a map, and helps you review what changed in Git. You can also mark what matters with colors and highlights. It is all still there when you reopen the file, and none of it is stored in your source files.
 
 ![The side panel with the map, two sticky notes, and the changed files, next to code with colored methods and highlights](docs/images/overview-dark.png)
 
@@ -32,15 +32,36 @@ Click the Code Notes icon in the activity bar to open the map and your notes.
 - **Deleted files**: **Hide Deleted Files** and **Show Only Deleted Files** are in the **...** menu of Changes. The button that appears at the top shows all of them again. The count of reviewed files still includes the ones not shown, and reverting or checking a folder leaves those alone.
 - **Hide files**: hide files or folders you don't need to review with the button on their row. They stay hidden on every branch, even when they change again. The eye button at the top shows them again.
 
+Changes, sorted by file name, with a new file, a deleted file, and one that is reviewed:
+
+![The Changes section with checkboxes: Tax.cs is checked, OldTotals.cs is deleted and has a line through its name, and OrderService.cs is open with four changes of which one is reviewed](docs/images/changes.png)
+
 Notes, colors, and highlights stay with their code as you edit. If the code of a note is deleted, the note is kept as Unattached, and **Attach Here** moves it to the cursor.
 
-Notes, marks, and hidden files are kept on your machine by VS Code, separately for each folder or workspace you open, and your source files are never changed. If you move or rename the folder itself, VS Code treats it as a new one and they don't come along.
+Notes, marks, and hidden files are kept on your machine by VS Code, separately for each folder or workspace you open, and not in your source files. If you move or rename the folder itself, VS Code treats it as a new one and they don't come along.
 
 To back up your notes, colors (of code, files, and folders), and highlights or move them to another machine, use **Export** and **Import** in the **...** menu of the Notes section. The file has no paths from your machine, only paths inside the repository. It does contain the text of your notes and the lines of code they belong to. What you reviewed and hid in Changes is not part of it.
 
 The map uses the language extension you have installed for the file, such as [C#](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) for `.cs` files or [XML](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-xml) for `.xml` files. C# files with only top-level statements have no map, because the C# extension reports nothing for them.
 
 There are no accounts, license keys, or telemetry.
+
+## Questions
+
+**How do I add notes to code without changing the file?**
+Right-click in the editor and choose **Add Note**. The note is kept by VS Code on your computer, not in the file, and it stays with the code as you edit.
+
+**How is the map different from the built-in Outline?**
+The map also shows colors, notes, C# regions, and comments when you hover, and it is in one panel with your notes and Git changes.
+
+**Which languages does the map support?**
+Any language with a VS Code extension that reports its symbols, such as C# or XML. Regions and comments on hover are for C# only.
+
+**Can I share my notes with someone else?**
+Not automatically. You can export them to a file, and import that file on another computer.
+
+**Is it free, and does it send my code anywhere?**
+It is free and open source. It makes no network requests, and there is no account and no telemetry.
 
 ## Settings
 
