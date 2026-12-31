@@ -1,5 +1,5 @@
 import * as assert from "node:assert";
-import { addReview, emptyReview, hide, isHidden, isReviewed, progress, unhide } from "../../src/reviewModel";
+import { addReview, describeFilter, emptyReview, hide, isHidden, isReviewed, progress, unhide } from "../../src/reviewModel";
 
 describe("reviewModel", function () {
   it("is no longer reviewed when the content changes", function () {
@@ -49,5 +49,20 @@ describe("reviewModel", function () {
     assert.strictEqual(progress(4, 12, 0), "4 of 12 reviewed");
     assert.strictEqual(progress(4, 12, 3), "4 of 12 reviewed, 3 hidden");
     assert.strictEqual(progress(0, 0, 3), "All 3 changed files are hidden.");
+  });
+
+  it("says what the filter for deleted files leaves out", function () {
+    const deleted = { isDeleted: true, reviewed: false };
+    const changed = { isDeleted: false, reviewed: false };
+    const done = { reviewed: true };
+    assert.strictEqual(describeFilter("shown", [deleted, changed], true), "");
+    assert.strictEqual(describeFilter("hidden", [changed], false), "");
+    assert.strictEqual(describeFilter("hidden", [deleted, changed], false), ", 1 deleted file not shown");
+    assert.strictEqual(describeFilter("hidden", [deleted, deleted], false), ", 2 deleted files not shown. Nothing else changed.");
+    assert.strictEqual(describeFilter("hidden", [deleted, { ...changed, ...done }], true), ", 1 deleted file not shown. All other files are reviewed.");
+    assert.strictEqual(describeFilter("only", [deleted, changed], true), ", only deleted files shown");
+    assert.strictEqual(describeFilter("only", [changed], false), ". No files are deleted.");
+    assert.strictEqual(describeFilter("only", [{ ...deleted, ...done }, changed], true), ". All deleted files are reviewed.");
+    assert.strictEqual(describeFilter("only", [], false), "");
   });
 });

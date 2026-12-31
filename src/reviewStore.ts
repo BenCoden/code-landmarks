@@ -1,7 +1,8 @@
 import * as vscode from "vscode";
-import { emptyReview, ReviewState } from "./reviewModel";
+import { DeletedFiles, emptyReview, ReviewState } from "./reviewModel";
 
 const KEY = "review";
+const DELETED_FILES_KEY = "deletedFiles";
 
 /** Saves what is reviewed and hidden in each repository, in VS Code's own storage on this machine. */
 export class ReviewStore {
@@ -14,6 +15,14 @@ export class ReviewStore {
   /** The state of a repository. Call save after changing it. */
   of(root: vscode.Uri): ReviewState {
     return this.states[root.toString()] ??= emptyReview();
+  }
+
+  deletedFiles(): DeletedFiles {
+    return this.memory.get<DeletedFiles>(DELETED_FILES_KEY, "shown");
+  }
+
+  async saveDeletedFiles(filter: DeletedFiles): Promise<void> {
+    await this.memory.update(DELETED_FILES_KEY, filter);
   }
 
   async save(): Promise<void> {

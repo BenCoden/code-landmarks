@@ -1,5 +1,5 @@
 import * as assert from "node:assert";
-import { ChangedFile, ChangedFolder, changedFiles, describeChange, groupByFolder, groupByName, hasGroupName } from "../../src/changeModel";
+import { ChangedFile, ChangedFolder, changedFiles, describeChange, groupByFolder, groupByName, hasGroupName, listByName } from "../../src/changeModel";
 
 function change(path: string, status: number, originalPath = path): { path: string; originalPath: string; status: number } {
   return { path: path, originalPath: originalPath, status: status };
@@ -45,6 +45,23 @@ describe("changeModel", function () {
       return "files" in item ? item.name + ": " + item.files.length : item.file.path.slice(3);
     });
     assert.deepStrictEqual(result, ["Order: 3", "OrderLine.cs", "Shop.Core.csproj", "Shop.Web.csproj", "Page: 2", ".gitignore", ".gitattributes"]);
+  });
+
+  it("lists files and groups from all folders by name, and then by folder", function () {
+    const paths = ["b/Order.cs", "b/apple.cs", "a/Zebra.cs", "a/Step10.cs", "a/Step2.cs", "c/Order.xsd", "c/order.cs", "c/Order.Designer.cs", "a/Order.cs", "c/Banana.cs", "Orders.cs"];
+    const rows = changedFiles(paths.map(function toChange(path) { return change("/r/" + path, 5); })).map(function toRow(file) { return { file: file }; });
+    function listed(...left: string[]): string[] {
+      return listByName(rows, function isShown(row) { return !left.includes(row.file.path.slice(3)); }).map(function toText(item) {
+        return "files" in item ? `${item.name}: ${item.files.map(function nameIn(row) { return row.file.path.slice(3); }).join(" ")}` : item.file.path.slice(3);
+      });
+    }
+    assert.deepStrictEqual(listed(), [
+      "b/apple.cs", "c/Banana.cs", "order: c/order.cs c/Order.Designer.cs c/Order.xsd", "a/Order.cs", "b/Order.cs", "Orders.cs", "a/Step2.cs", "a/Step10.cs", "a/Zebra.cs"
+    ]);
+    // What is left stays in the same place.
+    assert.deepStrictEqual(listed("c/order.cs", "c/Order.xsd", "b/apple.cs", "Orders.cs"), [
+      "c/Banana.cs", "c/Order.Designer.cs", "a/Order.cs", "b/Order.cs", "a/Step2.cs", "a/Step10.cs", "a/Zebra.cs"
+    ]);
   });
 
   it("knows which files belong in a group", function () {

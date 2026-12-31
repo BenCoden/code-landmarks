@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Pin sticky notes to your code, see the classes and methods in the open file in a side panel, and mark what matters with colors and highlights.",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -275,6 +275,22 @@
         "icon": "$(filter-filled)"
       },
       {
+        "command": "codeNotesMap.hideDeletedFiles",
+        "title": "Hide Deleted Files",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.showOnlyDeletedFiles",
+        "title": "Show Only Deleted Files",
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.clearDeletedFilter",
+        "title": "Clear Deleted Files Filter",
+        "category": "Code Notes",
+        "icon": "$(clear-all)"
+      },
+      {
         "command": "codeNotesMap.goToChange",
         "title": "Go to Change",
         "category": "Code Notes"
@@ -393,9 +409,24 @@
           "group": "navigation@3"
         },
         {
+          "command": "codeNotesMap.hideDeletedFiles",
+          "when": "view == codeNotesMap.changes && codeNotesMap.deletedFiles != hidden",
+          "group": "1_filter@1"
+        },
+        {
+          "command": "codeNotesMap.showOnlyDeletedFiles",
+          "when": "view == codeNotesMap.changes && codeNotesMap.deletedFiles != only",
+          "group": "1_filter@2"
+        },
+        {
+          "command": "codeNotesMap.clearDeletedFilter",
+          "when": "view == codeNotesMap.changes && codeNotesMap.deletedFiles =~ /hidden|only/",
+          "group": "navigation@4"
+        },
+        {
           "command": "codeNotesMap.showHiddenFiles",
           "when": "view == codeNotesMap.changes && codeNotesMap.hasHiddenFiles",
-          "group": "navigation@4"
+          "group": "navigation@5"
         },
         {
           "command": "codeNotesMap.showAllHiddenFiles",
@@ -447,6 +478,10 @@
         {
           "command": "codeNotesMap.hideFile",
           "when": "false"
+        },
+        {
+          "command": "codeNotesMap.clearDeletedFilter",
+          "when": "codeNotesMap.deletedFiles =~ /hidden|only/"
         },
         {
           "command": "codeNotesMap.showHiddenFiles",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0
+- **Hide Deleted Files** and **Show Only Deleted Files** in the **...** menu of Changes. While one is on, a button at the top turns it off, and the line above the list says what isn't shown. Your choice is remembered for each workspace.
+- Reverting or checking a folder or group leaves files that aren't shown alone. The count of reviewed files still includes them.
+- The list in Changes is sorted by file name across all folders, and then by folder. Before, it was sorted by folder first. Folders keep their order.
+
 ## 0.17.0
 - Hover over a C# member in the map to read its comments: the `///` documentation as readable text, and below it the `//` and `/* */` comments inside the member with their line numbers. A type shows only its own comments, not those of its members.
 - New setting `codeNotesMap.showInlineComments` to leave out the `//` and `/* */` comments.
