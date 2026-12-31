@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { BranchStore } from "./branchStore";
 import { ChangesView } from "./changesView";
 import { CodeLinks } from "./codeLinks";
 import { CodeStyles } from "./codeStyles";
@@ -45,7 +46,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
   notes = new Notes(new NoteStore(memory), source);
   map = new MapView(source, marks, notes);
   notesView = new NotesView(context.extensionUri, notes, map, source);
-  changes = new ChangesView(new ReviewStore(memory));
+  changes = new ChangesView(new ReviewStore(memory), new BranchStore(memory));
   fileColors = new FileColors(memory);
   const sharing = new Sharing(notes, marks, markStore, fileColors);
   const reverter = new Reverter(changes, context.storageUri ?? context.globalStorageUri);
@@ -102,6 +103,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.markLinesNotReviewed", reviewEditor.markNotReviewed, reviewEditor),
     vscode.commands.registerCommand("codeNotesMap.compareWithLastCommit", compareWithLastCommit),
     vscode.commands.registerCommand("codeNotesMap.compareWithMainBranch", compareWithMainBranch),
+    vscode.commands.registerCommand("codeNotesMap.chooseBranch", changes.chooseBranch, changes),
     vscode.commands.registerCommand("codeNotesMap.showChangesAsList", showChangesAsList),
     vscode.commands.registerCommand("codeNotesMap.showChangesAsFolders", showChangesAsFolders),
     vscode.commands.registerCommand("codeNotesMap.expandAllChanges", changes.expandAll, changes),

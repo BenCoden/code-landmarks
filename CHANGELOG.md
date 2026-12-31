@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.0
+- **Choose Branch to Compare With...** in the Changes section: compare with any local or remote branch instead of the main branch that is found automatically. Choose **Only for** the branch you are on, or **Always in this repository**.
+- The section shows the branch and whether it is for always. **Automatic** goes back to the default. When the chosen branch is gone, the next choice or the automatic one is used, and the section says so.
+- With several repositories, each one has its own choice. The choices are kept by VS Code on your computer, not in the repository.
+
 ## 0.24.0
 - Link from a comment in C# to another place in the code. Type `[[` to get suggestions, and Ctrl+click the link to go there.
   - `[[Total]]` or `[[OrderService.Total]]` goes to a member in the same file, and `[[#Pricing]]` to a `// # Pricing` heading.
