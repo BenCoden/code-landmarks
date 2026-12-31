@@ -105,7 +105,7 @@ export interface SameName<T> {
  * Groups files that differ only in what follows the name, such as Order.cs, Order.xsd, and Order.Designer.cs.
  * Expects the files of one folder. A name that only one file has stays as that file.
  */
-export function groupByName<T extends { file: ChangedFile }>(rows: T[]): (T | SameName<T>)[] {
+export function groupByName<T extends { file: { path: string } }>(rows: T[]): (T | SameName<T>)[] {
   const names = new Set<string>();
   for (const row of rows) {
     names.add(withoutExtension(row.file.path).toLowerCase());
@@ -119,6 +119,18 @@ export function groupByName<T extends { file: ChangedFile }>(rows: T[]): (T | Sa
     groups.set(name.toLowerCase(), group);
   }
   return [...groups.values()].map(unwrapSingle);
+}
+
+/** The other files of a folder that are in the same group as this one, by name. */
+export function sameNameAs(file: string, folder: string[]): string[] {
+  const rows = folder.map(function toRow(name) { return { file: { path: name } }; });
+  for (const group of groupByName(rows)) {
+    const files = "files" in group ? group.files.map(function nameOfRow(row) { return row.file.path; }) : [];
+    if (files.includes(file)) {
+      return files.filter(function isOther(name) { return name !== file; }).sort(names.compare);
+    }
+  }
+  return [];
 }
 
 /** Without case, and with Step2 before Step10. */

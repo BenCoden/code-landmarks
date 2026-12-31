@@ -1,5 +1,5 @@
 import * as assert from "node:assert";
-import { ChangedFile, ChangedFolder, changedFiles, describeChange, groupByFolder, groupByName, hasGroupName, listByName } from "../../src/changeModel";
+import { ChangedFile, ChangedFolder, changedFiles, describeChange, groupByFolder, groupByName, hasGroupName, listByName, sameNameAs } from "../../src/changeModel";
 
 function change(path: string, status: number, originalPath = path): { path: string; originalPath: string; status: number } {
   return { path: path, originalPath: originalPath, status: status };
@@ -78,5 +78,19 @@ describe("changeModel", function () {
     const [moved, renamed] = changedFiles([change("/r/new/a.cs", 3, "/r/a.cs"), change("/r/src/b.cs", 3, "/r/src/old.cs")]);
     assert.strictEqual(describeChange(moved, "/r"), "Moved \u00B7 new");
     assert.strictEqual(describeChange(renamed, "/r"), "Renamed from old.cs \u00B7 src");
+  });
+});
+
+describe("files with the same name", function () {
+  const FOLDER = ["Order.cs", "order.xsd", "Order.Designer.cs", "OrderLine.cs", "app.module.ts", "app.view.ts", "app.view.html", ".gitignore", ".git", "Item10.x", "Item.cs"];
+
+  it("ignore case, the extension, and extra parts of the name", function () {
+    assert.deepStrictEqual(sameNameAs("Order.cs", FOLDER), ["Order.Designer.cs", "order.xsd"]);
+    assert.deepStrictEqual(sameNameAs("Order.Designer.cs", FOLDER), ["Order.cs", "order.xsd"]);
+  });
+
+  it("don't include names that only start the same", function () {
+    assert.deepStrictEqual(sameNameAs("app.view.ts", FOLDER), ["app.view.html"]);
+    assert.deepStrictEqual(["OrderLine.cs", "app.module.ts", ".gitignore", "Item.cs", "Missing.cs"].map(function find(name) { return sameNameAs(name, FOLDER).length; }), [0, 0, 0, 0, 0]);
   });
 });

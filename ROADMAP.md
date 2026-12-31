@@ -116,6 +116,12 @@ Read what a member is for without opening it.
 
 - Show XML comments on the map ([#28](https://github.com/BenCoden/code-notes-map/issues/28))
 
+### 0.22: Same-name files
+
+Get from a class to its other files.
+
+- Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
+
 ## Next
 
 ### 1.0: Full release
@@ -133,5 +139,4 @@ Ideas without a planned version.
 
 - Share notes with a team through a file in the repository ([#19](https://github.com/BenCoden/code-notes-map/issues/19))
 - Link from one place in the code to another ([#20](https://github.com/BenCoden/code-notes-map/issues/20))
-- Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
 - Style comments, and show their headings on the map ([#58](https://github.com/BenCoden/code-notes-map/issues/58))

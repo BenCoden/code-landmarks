@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.22.0
+- When other files in the folder share the name of the open file, such as `Order.xsd` and `Order.Designer.cs` for `Order.cs`, **Same Name** at the top of the map lists them. Click one to open it. The list changes as files are added, renamed, or deleted.
+
 ## 0.21.0
 - Comments in the code show on the map, after the name of the member. In C# this is the `<summary>`. In XML files, such as `.xsd`, `.csproj`, `.slnx`, and `.xml`, it is the `<!-- -->` comment above an element or after it on the same line, and the `xs:documentation` text. Long comments are shortened. Hover over the row for the whole comment.
 - New setting `codeNotesMap.showCommentsOnRows` to leave them out.
