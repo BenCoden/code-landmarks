@@ -247,4 +247,28 @@ describe("code map", function () {
     await vscode.commands.executeCommand("workbench.action.files.revert");
     provider.dispose();
   });
+
+  it("shows the elements of XML and their comments without another extension", async function () {
+    function find(nodes, name) {
+      for (const node of nodes) {
+        const found = map.getTreeItem(node).description.includes(name) ? node : find(map.getChildren(node), name);
+        if (found) {
+          return found;
+        }
+      }
+      return undefined;
+    }
+    const settings = vscode.workspace.getConfiguration("codeNotesMap");
+    await open("Orders.xsd");
+    await waitFor(function loaded() { return find(map.getChildren(), "name=\"Total\""); });
+    const type = find(map.getChildren(), "name=\"Order\"");
+    const total = find(map.getChildren(), "name=\"Total\"");
+    assert.strictEqual(map.getTreeItem(type).description, "name=\"Order\" \u00B7 One order of a customer.");
+    assert.ok(map.getTreeItem(total).description.endsWith(" \u00B7 The total with tax, in the currency of the order."));
+    assert.match(map.getTreeItem(total).tooltip, /The total with tax, in the currency of the order\./);
+    await settings.update("showCommentsOnRows", false, vscode.ConfigurationTarget.Global);
+    assert.strictEqual(map.getTreeItem(type).description, "name=\"Order\"");
+    assert.match(map.getTreeItem(type).tooltip, /One order of a customer\./);
+    await settings.update("showCommentsOnRows", undefined, vscode.ConfigurationTarget.Global);
+  });
 });

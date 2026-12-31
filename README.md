@@ -18,6 +18,7 @@ Click the Code Notes icon in the activity bar to open the map and your notes.
 - **Regions**: in C#, members are grouped by the `#region` they are in. The button at the top of the map turns this off and on. Regions inside a method are not shown.
 - **Comments**: in C#, hover over a member in the map to read its `///` documentation, and the first ten `//` and `/* */` comments inside it with their line numbers. A type shows only its own comments.
 - **XML attributes**: in XML, each element shows its attributes, with `name`, `id`, and `key` first. Hover over a row to see all of them.
+- **Comments on the map**: the comment of a member is on its row. In C# this is the `<summary>`. In XML it is the comment above an element or after it on the same line, and the `xs:documentation` text. Hover over a row to read all of it.
 - **Jump**: click a member or a region to go to it.
 - **Follow the cursor**: the map selects the member you are in as you move.
 - **Sort and filter**: sort by position, name, or kind from the **...** menu, or filter by part of a name or an XML attribute.
@@ -44,7 +45,7 @@ Notes, marks, and hidden files are kept on your machine by VS Code, separately f
 
 To back up your notes, colors (of code, files, and folders), and highlights or move them to another machine, use **Export** and **Import** in the **...** menu of the Notes section. The file has no paths from your machine, only paths inside the repository. It does contain the text of your notes and the lines of code they belong to. What you reviewed and hid in Changes is not part of it.
 
-The map uses the language extension you have installed for the file, such as [C#](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) for `.cs` files or [XML](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-xml) for `.xml` files. C# files with only top-level statements have no map, because the C# extension reports nothing for them.
+The map uses the language extension you have installed for the file, such as [C#](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) for `.cs` files. XML files, such as `.xml`, `.xsd`, `.csproj`, and `.slnx`, need no extension. C# files with only top-level statements have no map, because the C# extension reports nothing for them.
 
 There are no accounts, license keys, or telemetry.
 
@@ -57,7 +58,7 @@ Right-click in the editor and choose **Add Note**. The note is kept by VS Code o
 The map also shows colors, notes, C# regions, and comments when you hover, and it is in one panel with your notes and Git changes.
 
 **Which languages does the map support?**
-Any language with a VS Code extension that reports its symbols, such as C# or XML. Regions, comments on hover, dimmed attributes, and brace labels are for C# only.
+XML, and any language with a VS Code extension that reports its symbols, such as C#. Comments are read in C# and XML. Regions, dimmed attributes, and brace labels are for C# only.
 
 **Can I share my notes with someone else?**
 Not automatically. You can export them to a file, and import that file on another computer.
@@ -71,6 +72,7 @@ It is free and open source. It makes no network requests, and there is no accoun
 |---|---|---|
 | `codeNotesMap.sortBy` | `position` | Order of the map: `position`, `name`, or `kind` |
 | `codeNotesMap.groupByRegion` | `true` | Group members by their `#region` (C# only) |
+| `codeNotesMap.showCommentsOnRows` | `true` | Show the comment of a member after its name in the map (C# and XML) |
 | `codeNotesMap.showInlineComments` | `true` | Show the `//` and `/* */` comments of a member when you hover over it in the map (C# only) |
 | `codeNotesMap.dimAttributes` | `true` | Make attributes less prominent in the editor (C# only) |
 | `codeNotesMap.labelBlocksLongerThan` | `20` | Show what a closing brace belongs to when there are more lines than this between the braces (C# only). `0` shows no labels |
