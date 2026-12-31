@@ -274,7 +274,6 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       item.description = describeBase(row.base);
       item.tooltip = item.label + "\n" + item.description;
       item.iconPath = new vscode.ThemeIcon("repo");
-      item.contextValue = "gitRepository";
       return item;
     }
     if ("files" in row) {
@@ -763,19 +762,18 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       return "This folder is not a Git repository.";
     }
     return missingBase
-      ? "No main branch found to compare with. Click Choose Branch to Compare With at the top."
+      ? "No main branch found to compare with. Use Choose Branch to Compare With in the ... menu of this section."
       : "No changed files.";
   }
 
-  /** Called with the row of a repository when there are several, or without one. */
-  async chooseBranch(row?: unknown): Promise<void> {
+  /** Asks for the repository when there are several and no row is given. */
+  async chooseBranch(row?: Row): Promise<void> {
     const known = this.git?.repositories ?? [];
     if (known.length === 0) {
       void vscode.window.showInformationMessage(this.emptyMessage(false));
       return;
     }
-    const clicked = this.rows.find(function matches(shown) { return shown === row; });
-    const repository = clicked?.repository ?? await pickRepository(known);
+    const repository = row ? repositoryOf(row) : await pickRepository(known);
     if (repository && await pickBranch(repository, this.branches)) {
       await vscode.commands.executeCommand("codeNotesMap.compareWithMainBranch");
       await this.refresh(true);
@@ -934,6 +932,10 @@ function targetsIn(row: Row): (FileRow | BlockRow)[] {
 
 function rowsToRevert(row: Row): FileRow[] {
   return "block" in row ? [row.parent] : filesIn(row);
+}
+
+function repositoryOf(row: Row): GitRepository {
+  return "repository" in row ? row.repository : rowsToRevert(row)[0].parent.repository;
 }
 
 function filesIn(row: Exclude<Row, BlockRow>): FileRow[] {

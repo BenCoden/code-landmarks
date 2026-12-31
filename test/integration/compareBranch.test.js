@@ -64,7 +64,11 @@ async function checkout(root, ...args) {
 }
 
 /** Picks these labels one after the other. Undefined closes the list. */
-async function choose(root, ...labels) {
+function choose(root, ...labels) {
+  return chooseFrom(root && rowOf(root), ...labels);
+}
+
+async function chooseFrom(row, ...labels) {
   const original = vscode.window.showQuickPick;
   asked = [];
   vscode.window.showQuickPick = async function pick(items) {
@@ -76,7 +80,7 @@ async function choose(root, ...labels) {
     return picked;
   };
   try {
-    await vscode.commands.executeCommand("codeNotesMap.chooseBranch", root && rowOf(root));
+    await vscode.commands.executeCommand(row ? "codeNotesMap.chooseBranchForRow" : "codeNotesMap.chooseBranch", row ?? changes.find("feature.cs"));
   } finally {
     vscode.window.showQuickPick = original;
   }
@@ -137,6 +141,29 @@ describe("branch to compare with", function () {
     assert.ok(labels(asked[0]).includes("Orders"));
     assert.strictEqual(comparedWith(invoices), "always with main");
     assert.strictEqual(comparedWith(orders), "compared with release");
+  });
+
+  it("uses the repository of the row, without asking", async function () {
+    fs.mkdirSync(path.join(orders, "sets"));
+    for (const name of ["Order.cs", "Order.xsd"]) {
+      fs.writeFileSync(path.join(orders, "sets", name), "x\n");
+    }
+    fs.appendFileSync(path.join(orders, "start.cs"), "changed\n");
+    await refresh(orders);
+    const group = changes.getChildren(rowOf(orders)).find(function matches(row) { return row.name === "Order"; });
+    const [block] = await changes.getChildren(changes.find("start.cs"));
+    await vscode.commands.executeCommand("codeNotesMap.showChangesAsFolders");
+    const folder = changes.getChildren(rowOf(orders)).find(function matches(row) { return row.folders; });
+    await vscode.commands.executeCommand("codeNotesMap.showChangesAsList");
+    assert.ok(group && block && folder);
+    for (const row of [group, block, folder, changes.find("Order.xsd")]) {
+      await chooseFrom(row, undefined);
+      assert.strictEqual(asked[0][0].label, "Automatic", "the first list is that of the branches");
+      assert.ok(labels(asked[0]).includes("origin/only-remote"), "the branches are those of Orders");
+    }
+    fs.rmSync(path.join(orders, "sets"), { recursive: true });
+    git(orders, "checkout", "--", "start.cs");
+    await refresh(orders);
   });
 
   it("follows the branch that is checked out", async function () {

@@ -103,7 +103,8 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.markLinesNotReviewed", reviewEditor.markNotReviewed, reviewEditor),
     vscode.commands.registerCommand("codeNotesMap.compareWithLastCommit", compareWithLastCommit),
     vscode.commands.registerCommand("codeNotesMap.compareWithMainBranch", compareWithMainBranch),
-    vscode.commands.registerCommand("codeNotesMap.chooseBranch", changes.chooseBranch, changes),
+    vscode.commands.registerCommand("codeNotesMap.chooseBranch", chooseBranch),
+    vscode.commands.registerCommand("codeNotesMap.chooseBranchForRow", changes.chooseBranch, changes),
     vscode.commands.registerCommand("codeNotesMap.showChangesAsList", showChangesAsList),
     vscode.commands.registerCommand("codeNotesMap.showChangesAsFolders", showChangesAsFolders),
     vscode.commands.registerCommand("codeNotesMap.expandAllChanges", changes.expandAll, changes),
@@ -243,6 +244,8 @@ function sortByKind(): Thenable<void> { return setOption("sortBy", "kind"); }
 function groupByRegion(): Thenable<void> { return setOption("groupByRegion", true); }
 function ungroupRegions(): Thenable<void> { return setOption("groupByRegion", false); }
 
+/** The menu at the top passes the row that was clicked last, which may be in another repository. */
+function chooseBranch(): Promise<void> { return changes.chooseBranch(); }
 function refreshChanges(): Promise<void> { return changes.refresh(); }
 function compareWithLastCommit(): Thenable<void> { return setOption("compareWith", "lastCommit"); }
 function compareWithMainBranch(): Thenable<void> { return setOption("compareWith", "mainBranch"); }

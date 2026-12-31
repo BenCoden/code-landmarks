@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.25.1
+- **Choose Branch to Compare With...** is in the right-click menu of every row in Changes and in the **...** menu of the section. It has no button at the top anymore. With several repositories, right-clicking a row uses the repository of that row.
+
 ## 0.25.0
 - **Choose Branch to Compare With...** in the Changes section: compare with any local or remote branch instead of the main branch that is found automatically. Choose **Only for** the branch you are on, or **Always in this repository**.
 - The section shows the branch and whether it is for always. **Automatic** goes back to the default. When the chosen branch is gone, the next choice or the automatic one is used, and the section says so.

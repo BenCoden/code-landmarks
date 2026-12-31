@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Sticky notes for your code, a map of the classes and methods in the open file, colors and highlights, and a list of Git changes to review.",
-  "version": "0.25.0",
+  "version": "0.25.1",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -217,8 +217,12 @@
       {
         "command": "codeNotesMap.chooseBranch",
         "title": "Choose Branch to Compare With...",
-        "category": "Code Notes",
-        "icon": "$(git-compare)"
+        "category": "Code Notes"
+      },
+      {
+        "command": "codeNotesMap.chooseBranchForRow",
+        "title": "Choose Branch to Compare With...",
+        "category": "Code Notes"
       },
       {
         "command": "codeNotesMap.showChangesAsFolders",
@@ -403,17 +407,17 @@
         {
           "command": "codeNotesMap.chooseBranch",
           "when": "view == codeNotesMap.changes",
-          "group": "navigation@2"
+          "group": "0_compare@1"
         },
         {
           "command": "codeNotesMap.showChangesAsFolders",
           "when": "view == codeNotesMap.changes && config.codeNotesMap.changesLayout != folders",
-          "group": "navigation@3"
+          "group": "navigation@2"
         },
         {
           "command": "codeNotesMap.showChangesAsList",
           "when": "view == codeNotesMap.changes && config.codeNotesMap.changesLayout == folders",
-          "group": "navigation@3"
+          "group": "navigation@2"
         },
         {
           "command": "codeNotesMap.expandAllChanges",
@@ -428,12 +432,12 @@
         {
           "command": "codeNotesMap.showOnlyUnreviewed",
           "when": "view == codeNotesMap.changes && !codeNotesMap.onlyUnreviewed",
-          "group": "navigation@4"
+          "group": "navigation@3"
         },
         {
           "command": "codeNotesMap.showReviewed",
           "when": "view == codeNotesMap.changes && codeNotesMap.onlyUnreviewed",
-          "group": "navigation@4"
+          "group": "navigation@3"
         },
         {
           "command": "codeNotesMap.hideDeletedFiles",
@@ -448,12 +452,12 @@
         {
           "command": "codeNotesMap.clearDeletedFilter",
           "when": "view == codeNotesMap.changes && codeNotesMap.deletedFiles =~ /hidden|only/",
-          "group": "navigation@5"
+          "group": "navigation@4"
         },
         {
           "command": "codeNotesMap.showHiddenFiles",
           "when": "view == codeNotesMap.changes && codeNotesMap.hasHiddenFiles",
-          "group": "navigation@6"
+          "group": "navigation@5"
         },
         {
           "command": "codeNotesMap.showAllHiddenFiles",
@@ -478,6 +482,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "codeNotesMap.chooseBranchForRow",
+          "when": "false"
+        },
         {
           "command": "codeNotesMap.colorFile",
           "when": "false"
@@ -537,14 +545,9 @@
       ],
       "view/item/context": [
         {
-          "command": "codeNotesMap.chooseBranch",
-          "when": "view == codeNotesMap.changes && viewItem == gitRepository",
-          "group": "inline@1"
-        },
-        {
-          "command": "codeNotesMap.chooseBranch",
-          "when": "view == codeNotesMap.changes && viewItem == gitRepository",
-          "group": "1_compare@1"
+          "command": "codeNotesMap.chooseBranchForRow",
+          "when": "view == codeNotesMap.changes",
+          "group": "5_compare@1"
         },
         {
           "command": "codeNotesMap.colorFile",
