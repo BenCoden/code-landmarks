@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.20.0
+- The closing brace of a long C# block shows what it belongs to, such as `class Orders`, `Submit`, or `if (order is null)`. It is only shown in the editor and isn't added to the file. Blocks with more than 20 lines get a label. Change that number with the setting `codeNotesMap.labelBlocksLongerThan`; 0 turns labels off.
+
 ## 0.19.0
 - C# attributes such as `[HttpGet]` are dimmed in the editor, so the member they belong to is easier to spot. Turn it off with the setting `codeNotesMap.dimAttributes`.
 

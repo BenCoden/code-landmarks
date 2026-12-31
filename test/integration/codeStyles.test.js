@@ -7,7 +7,19 @@ let api;
 let editor;
 
 function dimmed() {
-  return api.codeStyles.dimmedRanges(editor.document).map(function text(range) { return editor.document.getText(range); });
+  return api.codeStyles.stylesOf(editor.document).dimmed.map(function text(range) { return editor.document.getText(range); });
+}
+
+function labels() {
+  return api.codeStyles.stylesOf(editor.document).labels.map(function text(end) { return end.line + " " + end.label; });
+}
+
+async function waitForLabels(expected) {
+  const deadline = Date.now() + 10000;
+  while (JSON.stringify(labels()) !== JSON.stringify(expected) && Date.now() < deadline) {
+    await new Promise(function wait(resolve) { setTimeout(resolve, 50); });
+  }
+  assert.deepStrictEqual(labels(), expected);
 }
 
 async function waitFor(expected) {
@@ -58,5 +70,21 @@ describe("dimmed attributes", function () {
     await waitFor(["[HttpGet(\"all\")]"]);
     await setOption("workbench", "colorTheme", "Default High Contrast");
     await waitFor([]);
+  });
+});
+
+describe("brace labels", function () {
+  afterEach(async function () {
+    await setOption("codeNotesMap", "labelBlocksLongerThan", undefined);
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  });
+
+  it("follow edits and the setting", async function () {
+    await open("csharp", "class Orders\n{\n    void Submit()\n    {\n" + "        Run();\n".repeat(20) + "    }\n}\n");
+    await waitForLabels(["25 class Orders"]);
+    await editor.edit(function add(edit) { edit.insert(new vscode.Position(4, 0), "\n"); });
+    await waitForLabels(["25 Submit", "26 class Orders"]);
+    await setOption("codeNotesMap", "labelBlocksLongerThan", 0);
+    await waitForLabels([]);
   });
 });

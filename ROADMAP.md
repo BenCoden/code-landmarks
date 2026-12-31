@@ -103,11 +103,12 @@ Undo a change you don't want where you see it.
 
 - Revert a whole file or one changed section from the Changes section ([#67](https://github.com/BenCoden/code-notes-map/issues/67))
 
-### 0.19: Easier to read
+### 0.19 and 0.20: Easier to read
 
 Spot the code that matters in a long file.
 
 - Dim C# attributes ([#22](https://github.com/BenCoden/code-notes-map/issues/22))
+- Show what a closing brace belongs to ([#21](https://github.com/BenCoden/code-notes-map/issues/21))
 
 ## Next
 
@@ -126,7 +127,6 @@ Ideas without a planned version.
 
 - Share notes with a team through a file in the repository ([#19](https://github.com/BenCoden/code-notes-map/issues/19))
 - Link from one place in the code to another ([#20](https://github.com/BenCoden/code-notes-map/issues/20))
-- Show what a closing brace belongs to ([#21](https://github.com/BenCoden/code-notes-map/issues/21))
 - Show XML comments on the map ([#28](https://github.com/BenCoden/code-notes-map/issues/28))
 - Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
 - Style comments, and show their headings on the map ([#58](https://github.com/BenCoden/code-notes-map/issues/58))

@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Sticky notes for your code, a map of the classes and methods in the open file, colors and highlights, and a list of Git changes to review.",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -669,6 +669,12 @@
           "type": "boolean",
           "default": true,
           "description": "Make attributes such as [HttpGet] less prominent in the editor, so the member below stands out. C# only. High contrast themes don't dim."
+        },
+        "codeNotesMap.labelBlocksLongerThan": {
+          "type": "integer",
+          "default": 20,
+          "minimum": 0,
+          "description": "Show what a closing brace belongs to when there are more lines than this between the braces. C# only. 0 shows no labels."
         },
         "codeNotesMap.followCursor": {
           "type": "boolean",
