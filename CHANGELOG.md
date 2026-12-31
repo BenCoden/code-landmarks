@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.0
+- Marks in `//` comments of C# make them easier to read. Put a space after the slashes:
+  - `// # Pricing` is a heading. It is bold, and it is on the map, where a click goes to it.
+  - `// ---` draws a line across the editor.
+  - `// !` makes a comment red, `// ?` blue, and `// *` green.
+  - `**bold**`, `*italic*`, and `~~strikethrough~~` look that way.
+- Each part has its own setting: `codeNotesMap.commentHeadings`, `commentSeparators`, `commentColors`, and `commentEmphasis`. The colors can be changed with `workbench.colorCustomizations`.
+
 ## 0.22.0
 - When other files in the folder share the name of the open file, such as `Order.xsd` and `Order.Designer.cs` for `Order.cs`, **Same Name** at the top of the map lists them. Click one to open it. The list changes as files are added, renamed, or deleted.
 

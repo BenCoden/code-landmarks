@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Sticky notes for your code, a map of the classes and methods in the open file, colors and highlights, and a list of Git changes to review.",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -681,6 +681,26 @@
           "minimum": 0,
           "description": "Show what a closing brace belongs to when there are more lines than this between the braces. C# only. 0 shows no labels."
         },
+        "codeNotesMap.commentHeadings": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show comments such as // # Pricing in bold, and on the map. C# only."
+        },
+        "codeNotesMap.commentSeparators": {
+          "type": "boolean",
+          "default": true,
+          "description": "Draw a line across the editor at comments such as // ---. C# only."
+        },
+        "codeNotesMap.commentColors": {
+          "type": "boolean",
+          "default": true,
+          "description": "Color comments that start with // ! red, // ? blue, and // * green. C# only."
+        },
+        "codeNotesMap.commentEmphasis": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show **bold**, *italic*, and ~~strikethrough~~ text in // comments. C# only."
+        },
         "codeNotesMap.followCursor": {
           "type": "boolean",
           "default": true,
@@ -721,6 +741,56 @@
       }
     },
     "colors": [
+      {
+        "id": "codeNotesMap.comment.heading",
+        "description": "The color of headings in comments, such as // # Pricing.",
+        "defaults": {
+          "dark": "#DCDCAA",
+          "light": "#795E26",
+          "highContrast": "#FFFFFF",
+          "highContrastLight": "#000000"
+        }
+      },
+      {
+        "id": "codeNotesMap.comment.separator",
+        "description": "The color of the line across the editor at a // --- comment.",
+        "defaults": {
+          "dark": "#7F7F7F",
+          "light": "#8A8A8A",
+          "highContrast": "#FFFFFF",
+          "highContrastLight": "#000000"
+        }
+      },
+      {
+        "id": "codeNotesMap.comment.red",
+        "description": "The color of comments that start with // !.",
+        "defaults": {
+          "dark": "#FF8A80",
+          "light": "#B3261E",
+          "highContrast": "#FF9E95",
+          "highContrastLight": "#A31515"
+        }
+      },
+      {
+        "id": "codeNotesMap.comment.blue",
+        "description": "The color of comments that start with // ?.",
+        "defaults": {
+          "dark": "#79B8FF",
+          "light": "#0550AE",
+          "highContrast": "#8AC4FF",
+          "highContrastLight": "#003F8F"
+        }
+      },
+      {
+        "id": "codeNotesMap.comment.green",
+        "description": "The color of comments that start with // *.",
+        "defaults": {
+          "dark": "#7EE787",
+          "light": "#00796B",
+          "highContrast": "#7EE787",
+          "highContrastLight": "#0B5A24"
+        }
+      },
       {
         "id": "codeNotesMap.yellow",
         "description": "Yellow for map rows, the scroll bar, and the edge of a colored member.",

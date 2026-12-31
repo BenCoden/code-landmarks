@@ -1,20 +1,29 @@
 import * as vscode from "vscode";
-import { dimmedDecoration, labelDecoration } from "./colors";
+import { commentDecoration, dimmedDecoration, emphasisDecoration, headingDecoration, labelDecoration, separatorDecoration } from "./colors";
+import { COMMENT_COLORS, CommentMark, CommentMarks, EMPHASES, readCommentMarks } from "./commentMarks";
 import { readCSharpAttributes } from "./csharpAttributes";
 import { BlockEnd, readCSharpBlockEnds } from "./csharpBlocks";
 import { toRange } from "./documents";
 
 const TYPING_DELAY = 200;
+const SETTINGS = ["dimAttributes", "labelBlocksLongerThan", "commentHeadings", "commentSeparators", "commentColors", "commentEmphasis"];
 
 interface Styles {
   dimmed: vscode.Range[];
   labels: BlockEnd[];
+  comments: CommentMarks;
 }
 
 /** Changes how C# looks in the editor, without changing the file. */
 export class CodeStyles implements vscode.Disposable {
   private readonly dimmed = dimmedDecoration();
   private readonly labels = labelDecoration();
+  private readonly headings = headingDecoration();
+  private readonly separators = separatorDecoration();
+  private readonly commentStyles = [
+    ...COMMENT_COLORS.map(function toColor(color) { return { name: color, type: commentDecoration(color) }; }),
+    ...EMPHASES.map(function toEmphasis(emphasis) { return { name: emphasis, type: emphasisDecoration(emphasis) }; })
+  ];
   private readonly open = new Map<vscode.TextDocument, Styles>();
   private readonly timers = new Map<vscode.TextDocument, NodeJS.Timeout>();
   private readonly subscriptions: vscode.Disposable[];
@@ -23,6 +32,9 @@ export class CodeStyles implements vscode.Disposable {
     this.subscriptions = [
       this.dimmed,
       this.labels,
+      this.headings,
+      this.separators,
+      ...this.commentStyles.map(function typeOf({ type }) { return type; }),
       vscode.window.onDidChangeVisibleTextEditors(this.drawAll, this),
       vscode.window.onDidChangeActiveColorTheme(this.readAgain, this),
       vscode.workspace.onDidChangeConfiguration(this.onSettingChanged, this),
@@ -66,10 +78,16 @@ export class CodeStyles implements vscode.Disposable {
     }
     editor.setDecorations(this.dimmed, styles.dimmed);
     editor.setDecorations(this.labels, styles.labels.map(labelOption));
+    const { headings, separators, colors, emphasis } = styles.comments;
+    editor.setDecorations(this.headings, headings.map(function rangeOf({ range }) { return toRange(range); }));
+    editor.setDecorations(this.separators, separators.map(toRange));
+    for (const { name, type } of this.commentStyles) {
+      editor.setDecorations(type, rangesOf([...colors, ...emphasis], name));
+    }
   }
 
   private onSettingChanged(event: vscode.ConfigurationChangeEvent): void {
-    if (event.affectsConfiguration("codeNotesMap.dimAttributes") || event.affectsConfiguration("codeNotesMap.labelBlocksLongerThan")) {
+    if (SETTINGS.some(function isChanged(name) { return event.affectsConfiguration("codeNotesMap." + name); })) {
       this.readAgain();
     }
   }
@@ -101,15 +119,24 @@ export class CodeStyles implements vscode.Disposable {
 }
 
 function readStyles(document: vscode.TextDocument): Styles {
-  if (document.languageId !== "csharp") {
-    return { dimmed: [], labels: [] };
-  }
-  const text = document.getText();
-  const lines = vscode.workspace.getConfiguration("codeNotesMap", document).get<number>("labelBlocksLongerThan", 20);
+  const text = document.languageId === "csharp" ? document.getText() : "";
+  const settings = vscode.workspace.getConfiguration("codeNotesMap", document);
+  const lines = settings.get<number>("labelBlocksLongerThan", 20);
+  const { headings, separators, colors, emphasis } = readCommentMarks(document.languageId, text);
   return {
     dimmed: isDimming(document) ? readCSharpAttributes(text).map(toRange) : [],
-    labels: lines > 0 ? readCSharpBlockEnds(text, lines) : []
+    labels: lines > 0 ? readCSharpBlockEnds(text, lines) : [],
+    comments: {
+      headings: settings.get<boolean>("commentHeadings", true) ? headings : [],
+      separators: settings.get<boolean>("commentSeparators", true) ? separators : [],
+      colors: settings.get<boolean>("commentColors", true) ? colors : [],
+      emphasis: settings.get<boolean>("commentEmphasis", true) ? emphasis : []
+    }
   };
+}
+
+function rangesOf(marks: CommentMark<string>[], style: string): vscode.Range[] {
+  return marks.filter(function hasStyle(mark) { return mark.style === style; }).map(function rangeOf({ range }) { return toRange(range); });
 }
 
 function labelOption({ line, character, label }: BlockEnd): vscode.DecorationOptions {

@@ -31,9 +31,10 @@ export interface MapSymbol {
   children: MapSymbol[];
 }
 
+/** A #region, or a heading in a comment. */
 export interface Region {
   name: string;
-  /** From the line that starts the region to the end of the line that closes it. */
+  /** For a region, from the line that starts it to the end of the line that closes it. */
   range: Range;
 }
 
@@ -47,6 +48,7 @@ export interface MapNode {
 export type SortOrder = "position" | "name" | "kind";
 
 export const REGION = "Region";
+export const HEADING = "Heading";
 
 /** Kinds that hold members. */
 export const CONTAINER_KINDS = new Set(["Module", "Namespace", "Package", "Class", "Interface", "Struct", "Enum", "Object"]);
@@ -67,9 +69,11 @@ export function splitName(fullName: string, detail: string): { name: string; det
   return { name: fullName, detail: detail === fullName ? "" : detail };
 }
 
-/** Regions only change where a member is shown. Its id stays the same, so its color and notes stay with it. */
-export function buildMap(symbols: MapSymbol[], order: SortOrder, filter: string, regions: Region[] = []): MapNode[] {
-  const nodes = groupByRegion(toNodes(symbols, undefined), undefined, regions);
+/** Regions and headings don't change the id of a member, so its color and notes stay with it. */
+export function buildMap(symbols: MapSymbol[], order: SortOrder, filter: string, regions: Region[] = [], headings: Region[] = []): MapNode[] {
+  const members = toNodes(symbols, undefined);
+  addHeadings(members, headings);
+  const nodes = groupByRegion(members, undefined, regions);
   return arrange(nodes, order, filter.trim().toLowerCase());
 }
 
@@ -94,6 +98,19 @@ function createNode(symbol: MapSymbol, parent: MapNode | undefined, used: Map<st
   const count = used.get(key) ?? 0;
   used.set(key, count + 1);
   return { id: (parent ? parent.id + "/" : "") + key + "#" + count, symbol: symbol, parent: parent, children: [] };
+}
+
+/** A heading is a row in the innermost member around it. */
+function addHeadings(nodes: MapNode[], headings: Region[]): void {
+  const used = new Map<string, number>();
+  const owners = headings.map(function ownerOf(heading) { return findNodeAt(nodes, heading.range.start); });
+  headings.forEach(function add({ name, range }, index) {
+    const owner = owners[index];
+    const siblings = owner?.children ?? nodes;
+    const node = createNode({ name: name, detail: "", kind: HEADING, range: range, nameRange: range, children: [] }, owner, used);
+    const next = siblings.findIndex(function isAfter(sibling) { return comparePositions(sibling.symbol.range.start, range.start) > 0; });
+    siblings.splice(next === -1 ? siblings.length : next, 0, node);
+  });
 }
 
 /** Puts the members of a type, or the top of a file, under the regions around them. */

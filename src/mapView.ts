@@ -1,9 +1,10 @@
 import * as vscode from "vscode";
 import { summarize, textOf } from "./attributes";
 import { colorLabel, ColorName, isColorName, themeColor } from "./colors";
+import { readCommentMarks } from "./commentMarks";
 import { hasCommentReader, readComments, shortComment } from "./comments";
 import { cursorPosition, findEditor } from "./documents";
-import { buildMap, CONTAINER_KINDS, findNodeAt, MapNode, REGION, SortOrder } from "./mapModel";
+import { buildMap, CONTAINER_KINDS, findNodeAt, HEADING, MapNode, REGION, SortOrder } from "./mapModel";
 import { Marks } from "./marks";
 import { memberTooltip } from "./memberTooltip";
 import { Notes } from "./notes";
@@ -83,7 +84,7 @@ export class MapView implements vscode.TreeDataProvider<MapRow>, vscode.Disposab
     const attributes = symbol.attributes ?? [];
     const comment = setting("showCommentsOnRows", true) ? shortComment(symbol.comment ?? "") : "";
     item.description = [[symbol.detail, summarize(attributes)].join(" ").trim(), comment].filter(Boolean).join(" \u00B7 ");
-    item.contextValue = symbol.kind === REGION ? "region" : "member";
+    item.contextValue = isMember(node) ? "member" : "region";
     const texts = this.noteTexts.get(node.id) ?? [];
     // Without a tooltip, VS Code asks for it when the mouse is on the row.
     item.tooltip = this.mayHaveComments(node) ? undefined : this.tooltipTexts(node).join("\n\n");
@@ -119,7 +120,7 @@ export class MapView implements vscode.TreeDataProvider<MapRow>, vscode.Disposab
   }
 
   private mayHaveComments(node: MapNode): boolean {
-    return node.symbol.kind !== REGION && this.document !== undefined && hasCommentReader(this.document.languageId);
+    return isMember(node) && this.document !== undefined && hasCommentReader(this.document.languageId);
   }
 
   /** The name and line, the attributes, the comments of XML, and the notes. */
@@ -243,7 +244,10 @@ export class MapView implements vscode.TreeDataProvider<MapRow>, vscode.Disposab
     const symbols = this.document ? this.source.symbols(this.document) : [];
     // Without members yet, regions alone would look like the whole map.
     const regions = this.document && symbols.length > 0 ? readRegions(this.document.languageId, this.document.getText()) : [];
-    this.nodes = buildMap(symbols, sortOrder(), this.filter, setting("groupByRegion", true) ? regions : []);
+    const headings = this.document && symbols.length > 0 && setting("commentHeadings", true)
+      ? readCommentMarks(this.document.languageId, this.document.getText()).headings
+      : [];
+    this.nodes = buildMap(symbols, sortOrder(), this.filter, setting("groupByRegion", true) ? regions : [], headings);
     void vscode.commands.executeCommand("setContext", "codeNotesMap.hasRegions", regions.length > 0);
     this.groupFiles();
     this.readNotes();
@@ -313,6 +317,11 @@ export class MapView implements vscode.TreeDataProvider<MapRow>, vscode.Disposab
   }
 }
 
+/** Colors and notes are for members, not for the regions and headings between them. */
+function isMember({ symbol }: MapNode): boolean {
+  return symbol.kind !== REGION && symbol.kind !== HEADING;
+}
+
 function setting<T>(name: string, fallback: T): T {
   return vscode.workspace.getConfiguration("codeNotesMap").get<T>(name, fallback);
 }
@@ -343,6 +352,9 @@ function fileItem(file: vscode.Uri): vscode.TreeItem {
 function symbolIcon(kind: string, color: ColorName | undefined): vscode.ThemeIcon {
   if (kind === REGION) {
     return new vscode.ThemeIcon("symbol-numeric");
+  }
+  if (kind === HEADING) {
+    return new vscode.ThemeIcon("bookmark");
   }
   const words = kind.charAt(0).toLowerCase() + kind.slice(1);
   const dashed = words.replace(/[A-Z]/g, "-$&").toLowerCase();

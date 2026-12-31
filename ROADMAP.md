@@ -122,6 +122,12 @@ Get from a class to its other files.
 
 - Group files with the same name on the map ([#29](https://github.com/BenCoden/code-notes-map/issues/29))
 
+### 0.23: Comment marks
+
+Make comments easier to read, and find your way by their headings.
+
+- Style comments, and show their headings on the map ([#58](https://github.com/BenCoden/code-notes-map/issues/58))
+
 ## Next
 
 ### 1.0: Full release
@@ -139,4 +145,3 @@ Ideas without a planned version.
 
 - Share notes with a team through a file in the repository ([#19](https://github.com/BenCoden/code-notes-map/issues/19))
 - Link from one place in the code to another ([#20](https://github.com/BenCoden/code-notes-map/issues/20))
-- Style comments, and show their headings on the map ([#58](https://github.com/BenCoden/code-notes-map/issues/58))

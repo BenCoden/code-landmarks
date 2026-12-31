@@ -88,3 +88,61 @@ describe("brace labels", function () {
     await waitForLabels([]);
   });
 });
+
+describe("marks in comments", function () {
+  const TEXT = "class Orders\n{\n    // # Pricing\n    // ---\n    // ! **Never** negative\n    int Total() { return 0; }\n}\n";
+  const NAMES = ["commentHeadings", "commentSeparators", "commentColors", "commentEmphasis"];
+
+  function counts() {
+    const { headings, separators, colors, emphasis } = api.codeStyles.stylesOf(editor.document).comments;
+    return [headings.length, separators.length, colors.length, emphasis.length].join(" ");
+  }
+
+  async function waitForCounts(expected) {
+    const deadline = Date.now() + 10000;
+    while (counts() !== expected && Date.now() < deadline) {
+      await new Promise(function wait(resolve) { setTimeout(resolve, 50); });
+    }
+    assert.strictEqual(counts(), expected);
+  }
+
+  afterEach(async function () {
+    for (const name of NAMES) {
+      await setOption("codeNotesMap", name, undefined);
+    }
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  });
+
+  it("follow edits, and each has a setting", async function () {
+    await open("csharp", TEXT);
+    await waitForCounts("1 1 1 1");
+    await editor.edit(function add(edit) { edit.insert(new vscode.Position(2, 0), "    // ? Why\n"); });
+    await waitForCounts("1 1 2 1");
+    for (const [name, expected] of [[NAMES[0], "0 1 2 1"], [NAMES[1], "0 0 2 1"], [NAMES[2], "0 0 0 1"], [NAMES[3], "0 0 0 0"]]) {
+      await setOption("codeNotesMap", name, false);
+      await waitForCounts(expected);
+    }
+  });
+
+  it("put headings on the map, which go to their line", async function () {
+    const provider = vscode.languages.registerDocumentSymbolProvider("csharp", {
+      provideDocumentSymbols: function provide(document) {
+        const range = new vscode.Range(0, 0, document.lineCount - 1, 0);
+        return [new vscode.DocumentSymbol("Orders", "", vscode.SymbolKind.Class, range, new vscode.Range(0, 6, 0, 12))];
+      }
+    });
+    await vscode.commands.executeCommand("codeNotesMap.map.focus");
+    await open("csharp", TEXT);
+    const deadline = Date.now() + 10000;
+    while (!api.map.find("Pricing") && Date.now() < deadline) {
+      await new Promise(function wait(resolve) { setTimeout(resolve, 50); });
+    }
+    assert.deepStrictEqual(api.map.snapshot().rows, ["Class Orders", "  Heading Pricing"]);
+    assert.strictEqual(api.map.getTreeItem(api.map.find("Pricing")).contextValue, "region");
+    await vscode.commands.executeCommand("codeNotesMap.goTo", api.map.find("Pricing"));
+    assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 2);
+    await setOption("codeNotesMap", "commentHeadings", false);
+    assert.deepStrictEqual(api.map.snapshot().rows, ["Class Orders"]);
+    provider.dispose();
+  });
+});
