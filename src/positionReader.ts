@@ -29,3 +29,18 @@ export function lineStarts(text: string): number[] {
   }
   return starts;
 }
+
+/** The position of a place in the text, from where its lines start. In any order. */
+export function positionAt(starts: number[], offset: number): Position {
+  let low = 0;
+  let high = starts.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (starts[middle] <= offset) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return { line: low, character: offset - starts[low] };
+}

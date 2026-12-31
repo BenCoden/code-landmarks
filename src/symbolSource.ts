@@ -1,7 +1,9 @@
 import * as vscode from "vscode";
-import { addAttributes } from "./attributes";
+import { addAttributes, hasAttributes } from "./attributes";
+import { addComments } from "./comments";
 import { buildMap, MapNode, MapSymbol } from "./mapModel";
 import { readSymbols } from "./symbols";
+import { readXmlSymbols } from "./xmlReader";
 
 const UPDATE_DELAY = 300;
 // A language server can take a while to start. Until it does, a file reports no symbols.
@@ -100,17 +102,24 @@ export class SymbolSource implements vscode.Disposable {
     clearTimeout(entry.timer);
     const request = ++entry.request;
     const version = entry.document.version;
-    const symbols = await readSymbols(entry.document.uri);
+    let symbols = await readSymbols(entry.document.uri);
     // An edit made while waiting has already scheduled another load.
     if (request !== entry.request || version !== entry.document.version) {
       return;
     }
-    addAttributes(entry.document.languageId, entry.document.getText(), symbols);
+    const { languageId } = entry.document;
+    const text = entry.document.getText();
+    // VS Code itself doesn't list the elements of XML, and an extension that does can be missing or slow to start.
+    if (symbols.length === 0 && hasAttributes(languageId)) {
+      symbols = readXmlSymbols(text);
+    }
+    addAttributes(languageId, text, symbols);
+    addComments(languageId, text, symbols);
     entry.symbols = symbols;
     entry.nodes = undefined;
     entry.version = version;
     this.changed.fire(entry.document);
-    if (symbols.length === 0 && entry.document.getText().trim() !== "" && attempt < RETRY_DELAYS.length) {
+    if (symbols.length === 0 && text.trim() !== "" && attempt < RETRY_DELAYS.length) {
       this.schedule(entry, RETRY_DELAYS[attempt], attempt + 1);
     }
   }

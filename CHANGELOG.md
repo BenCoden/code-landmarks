@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.0
+- Comments in the code show on the map, after the name of the member. In C# this is the `<summary>`. In XML files, such as `.xsd`, `.csproj`, `.slnx`, and `.xml`, it is the `<!-- -->` comment above an element or after it on the same line, and the `xs:documentation` text. Long comments are shortened. Hover over the row for the whole comment.
+- New setting `codeNotesMap.showCommentsOnRows` to leave them out.
+- The map works for XML files without an XML extension. If you have one, the map still uses it.
+
 ## 0.20.0
 - The closing brace of a long C# block shows what it belongs to, such as `class Orders`, `Submit`, or `if (order is null)`. It is only shown in the editor and isn't added to the file. Blocks with more than 20 lines get a label. Change that number with the setting `codeNotesMap.labelBlocksLongerThan`; 0 turns labels off.
 

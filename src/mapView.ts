@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { summarize, textOf } from "./attributes";
 import { colorLabel, ColorName, isColorName, themeColor } from "./colors";
-import { hasCommentReader, readComments } from "./comments";
+import { hasCommentReader, readComments, shortComment } from "./comments";
 import { cursorPosition, findEditor } from "./documents";
 import { buildMap, CONTAINER_KINDS, findNodeAt, MapNode, REGION, SortOrder } from "./mapModel";
 import { Marks } from "./marks";
@@ -59,7 +59,8 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     // A separate id while filtering keeps matches open without losing the rows you collapsed.
     item.id = (this.filter ? "filtered:" : "") + this.document?.uri.toString() + "|" + node.id;
     const attributes = symbol.attributes ?? [];
-    item.description = [symbol.detail, summarize(attributes)].join(" ").trim();
+    const comment = setting("showCommentsOnRows", true) ? shortComment(symbol.comment ?? "") : "";
+    item.description = [[symbol.detail, summarize(attributes)].join(" ").trim(), comment].filter(Boolean).join(" \u00B7 ");
     item.contextValue = symbol.kind === REGION ? "region" : "member";
     const texts = this.noteTexts.get(node.id) ?? [];
     // Without a tooltip, VS Code asks for it when the mouse is on the row.
@@ -99,11 +100,13 @@ export class MapView implements vscode.TreeDataProvider<MapNode>, vscode.Disposa
     return node.symbol.kind !== REGION && this.document !== undefined && hasCommentReader(this.document.languageId);
   }
 
-  /** The name and line, the attributes, and the notes. */
+  /** The name and line, the attributes, the comments of XML, and the notes. */
   private tooltipTexts({ id, symbol }: MapNode): string[] {
     const heading = [symbol.kind, symbol.name, symbol.detail].join(" ").trim() + "\nLine " + (symbol.nameRange.start.line + 1);
     const attributes = symbol.attributes ?? [];
-    return [heading, ...(attributes.length > 0 ? [attributes.map(textOf).join("\n")] : []), ...this.noteTexts.get(id) ?? []];
+    // The pop-up of a C# member reads its comments itself.
+    const comment = symbol.comment && !hasCommentReader(this.document?.languageId ?? "") ? [symbol.comment] : [];
+    return [heading, ...(attributes.length > 0 ? [attributes.map(textOf).join("\n")] : []), ...comment, ...this.noteTexts.get(id) ?? []];
   }
 
   private collapsibleState(node: MapNode): vscode.TreeItemCollapsibleState {

@@ -46,6 +46,25 @@ export function readCSharpComments(text: string, symbol: MapSymbol): MemberComme
   return { sections: readDoc(found.docs.map(docText).join("\n")), inline: group(source, inline) };
 }
 
+/** Puts the summary of each documentation comment on its symbol. */
+export function addCSharpSummaries(text: string, symbols: MapSymbol[]): void {
+  const source = readSource(text);
+  source.comments = source.comments.filter(function isDoc(comment) { return comment.isDoc; });
+  function add(symbol: MapSymbol): void {
+    symbol.comment = summaryOf(source, symbol);
+    symbol.children.forEach(add);
+  }
+  symbols.forEach(add);
+}
+
+function summaryOf(source: Source, symbol: MapSymbol): string {
+  const name = nextCode(source.code, offsetOf(source, symbol.nameRange.start));
+  const xml = commentsBefore(source, symbol, name).docs.map(docText).join("\n");
+  // Without a <summary>, the text can still be one. "The comment is inherited" says nothing on a row.
+  const summary = /<inheritdoc\b/i.test(xml) && !/<summary\b/i.test(xml) ? undefined : readDoc(xml).find(function isSummary(section) { return section.label === ""; });
+  return summary ? summary.parts.map(function textOf(part) { return part.style === "break" ? " " : part.text; }).join("") : "";
+}
+
 function readSource(text: string): Source {
   const positions = new PositionReader(text);
   const comments: Comment[] = [];

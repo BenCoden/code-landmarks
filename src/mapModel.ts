@@ -26,6 +26,8 @@ export interface MapSymbol {
   nameRange: Range;
   /** XML only. Not part of the id of a node, so colors and notes stay when an attribute changes. */
   attributes?: Attribute[];
+  /** What the comments in the code say it is. Not part of the id either. */
+  comment?: string;
   children: MapSymbol[];
 }
 

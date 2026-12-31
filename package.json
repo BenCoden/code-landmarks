@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Sticky notes for your code, a map of the classes and methods in the open file, colors and highlights, and a list of Git changes to review.",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -659,6 +659,11 @@
           "type": "boolean",
           "default": true,
           "description": "Group members in the map by the #region they are in. C# only."
+        },
+        "codeNotesMap.showCommentsOnRows": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the comment of a member after its name in the map: the summary in C#, and comments and xs:documentation in XML. Hovering over a row still shows the whole comment."
         },
         "codeNotesMap.showInlineComments": {
           "type": "boolean",

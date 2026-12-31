@@ -11,9 +11,13 @@ const FIRST = ["name", "id", "key"];
 /** Longer than a row can show. */
 const MAX_LENGTH = 300;
 
+export function hasAttributes(language: string): boolean {
+  return LANGUAGES.has(language);
+}
+
 /** Adds the attributes to the symbols of an XML file. Does nothing for other languages. */
 export function addAttributes(language: string, text: string, symbols: MapSymbol[]): void {
-  if (LANGUAGES.has(language)) {
+  if (hasAttributes(language)) {
     addTo(symbols, text, lineStarts(text));
   }
 }
