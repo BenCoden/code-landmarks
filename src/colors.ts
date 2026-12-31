@@ -87,6 +87,14 @@ export function dimmedDecoration(): vscode.TextEditorDecorationType {
   return vscode.window.createTextEditorDecorationType({ opacity: "0.55", rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed });
 }
 
+/** Shows a text at the end of a line, as other hints in the editor. */
+export function labelDecoration(): vscode.TextEditorDecorationType {
+  return vscode.window.createTextEditorDecorationType({
+    after: { color: new vscode.ThemeColor("editorCodeLens.foreground"), fontStyle: "italic", margin: "0 0 0 1.5em" },
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed
+  });
+}
+
 function svgUri(shapes: string): vscode.Uri {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">${shapes}</svg>`;
   return vscode.Uri.parse("data:image/svg+xml;utf8," + encodeURIComponent(svg));
