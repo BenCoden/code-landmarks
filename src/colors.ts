@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { CommentColor, Emphasis } from "./commentMarks";
 
 export type ColorName = "yellow" | "green" | "cyan" | "pink" | "purple";
 
@@ -91,6 +92,41 @@ export function dimmedDecoration(): vscode.TextEditorDecorationType {
 export function labelDecoration(): vscode.TextEditorDecorationType {
   return vscode.window.createTextEditorDecorationType({
     after: { color: new vscode.ThemeColor("editorCodeLens.foreground"), fontStyle: "italic", margin: "0 0 0 1.5em" },
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed
+  });
+}
+
+/** The color of a comment with a mark, such as // ! */
+export function commentDecoration(color: CommentColor): vscode.TextEditorDecorationType {
+  return vscode.window.createTextEditorDecorationType({
+    color: new vscode.ThemeColor("codeNotesMap.comment." + color),
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed
+  });
+}
+
+export function headingDecoration(): vscode.TextEditorDecorationType {
+  return vscode.window.createTextEditorDecorationType({
+    color: new vscode.ThemeColor("codeNotesMap.comment.heading"),
+    fontWeight: "bold",
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed
+  });
+}
+
+/** A line across the editor, below the comment. */
+export function separatorDecoration(): vscode.TextEditorDecorationType {
+  return vscode.window.createTextEditorDecorationType({
+    isWholeLine: true,
+    borderColor: new vscode.ThemeColor("codeNotesMap.comment.separator"),
+    borderStyle: "solid",
+    borderWidth: "0 0 1px 0"
+  });
+}
+
+export function emphasisDecoration(emphasis: Emphasis): vscode.TextEditorDecorationType {
+  return vscode.window.createTextEditorDecorationType({
+    fontWeight: emphasis === "bold" ? "bold" : undefined,
+    fontStyle: emphasis === "italic" ? "italic" : undefined,
+    textDecoration: emphasis === "strikethrough" ? "line-through" : undefined,
     rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed
   });
 }
