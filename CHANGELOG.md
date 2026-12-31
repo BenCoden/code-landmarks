@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.19.0
+- C# attributes such as `[HttpGet]` are dimmed in the editor, so the member they belong to is easier to spot. Turn it off with the setting `codeNotesMap.dimAttributes`.
+
 ## 0.18.1
 - The README has new pictures and answers to common questions. Nothing changed in the extension itself.
 

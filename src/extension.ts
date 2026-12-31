@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { ChangesView } from "./changesView";
+import { CodeStyles } from "./codeStyles";
 import { isColorName, pickColor } from "./colors";
 import { findEditor } from "./documents";
 import { FileColors } from "./fileColors";
@@ -25,6 +26,7 @@ let changes: ChangesView;
 let fileColors: FileColors;
 
 interface Parts {
+  codeStyles: CodeStyles;
   map: MapView;
   marks: Marks;
   notes: Notes;
@@ -46,6 +48,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
   fileColors = new FileColors(memory);
   const sharing = new Sharing(notes, marks, markStore, fileColors);
   const reverter = new Reverter(changes, context.storageUri ?? context.globalStorageUri);
+  const codeStyles = new CodeStyles();
   const reviewEditor = new ReviewEditor(changes);
   context.subscriptions.push(
     source,
@@ -55,6 +58,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
     notesView,
     changes,
     reviewEditor,
+    codeStyles,
     fileColors,
     reverter,
     reverter.onDidMoveFiles(notes.onFilesRenamed, notes),
@@ -109,7 +113,7 @@ export function activate(context: vscode.ExtensionContext): Parts {
     vscode.commands.registerCommand("codeNotesMap.sortByName", sortByName),
     vscode.commands.registerCommand("codeNotesMap.sortByKind", sortByKind)
   );
-  return { map: map, marks: marks, notes: notes, notesView: notesView, changes: changes, fileColors: fileColors, reverter: reverter };
+  return { codeStyles: codeStyles, map: map, marks: marks, notes: notes, notesView: notesView, changes: changes, fileColors: fileColors, reverter: reverter };
 }
 
 async function colorMember(node: MapNode, color?: unknown): Promise<void> {
