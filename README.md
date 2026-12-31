@@ -29,6 +29,7 @@ Click the Code Notes icon in the activity bar to open the map and your notes.
 - **Dimmed attributes**: in C#, attributes such as `[HttpGet]` are less prominent in the editor, so the member below them stands out. High contrast themes keep them as they are.
 - **Brace labels**: in C#, the closing brace of a block with more than 20 lines shows what it ends, such as `class Orders` or `if (order is null)`. The label is not part of the file.
 - **Comment marks**: in C#, `// # Pricing` is a heading that also shows on the map, and `// ---` draws a line across the editor. A comment that starts with `// !` is red, with `// ?` blue, and with `// *` green. `**bold**`, `*italic*`, and `~~strikethrough~~` work in `//` comments too.
+- **Links in comments**: in C#, `[[Total]]` in a comment goes to that member with Ctrl+click (Cmd+click on a Mac). `[[#Pricing]]` goes to a heading, `[[OrderService.cs]]` to a file in the workspace, and `[[OrderService.cs#Total]]` to a member or heading in it. Suggestions come up after `[[`. Renaming a member doesn't change the links to it.
 - **Sticky notes**: right-click in the editor and choose **Add Note**, or right-click a member in the map. A note can belong to a member, a line, a file, or the whole project.
 - **Find notes**: **Here** shows the notes for the code at the cursor first. **All** lists every note, with search. Click a note's title to go to its code.
 - **Changes**: the files changed in Git. Click one to open it, or click the diff button on its row to see what changed. The same button on a section of changed lines opens the diff there. New and deleted files have no diff button, because there is nothing to compare. A deleted file has a line through its name, and clicking it shows its old content. The branch button at the top switches between changes since the last commit and everything on your branch compared with the main branch. The button next to it switches between a list, sorted by file name, and folders. Files in the same folder that share a name, such as `Order.cs` and `Order.xsd`, are grouped. When nothing with that name is left in the folder, the group has a line through its name too. The last button opens folders, groups, and the changed lines under each file. Click it again to close them all.
@@ -60,7 +61,7 @@ Right-click in the editor and choose **Add Note**. The note is kept by VS Code o
 The map also shows colors, notes, C# regions, and comments when you hover, and it is in one panel with your notes and Git changes.
 
 **Which languages does the map support?**
-XML, and any language with a VS Code extension that reports its symbols, such as C#. Comments are read in C# and XML. Regions, comment marks, dimmed attributes, and brace labels are for C# only.
+XML, and any language with a VS Code extension that reports its symbols, such as C#. Comments are read in C# and XML. Regions, comment marks, links in comments, dimmed attributes, and brace labels are for C# only.
 
 **Can I share my notes with someone else?**
 Not automatically. You can export them to a file, and import that file on another computer.
@@ -82,6 +83,7 @@ It is free and open source. It makes no network requests, and there is no accoun
 | `codeNotesMap.commentSeparators` | `true` | Draw a line across the editor at `// ---` (C# only) |
 | `codeNotesMap.commentColors` | `true` | Color comments that start with `// !`, `// ?`, or `// *` (C# only) |
 | `codeNotesMap.commentEmphasis` | `true` | Show bold, italic, and strikethrough text in `//` comments (C# only) |
+| `codeNotesMap.commentLinks` | `true` | Make links such as `[[Total]]` in comments work (C# only) |
 | `codeNotesMap.followCursor` | `true` | Select the member under the cursor in the map |
 | `codeNotesMap.compareWith` | `lastCommit` | What the Changes section compares with: `lastCommit` or `mainBranch` |
 | `codeNotesMap.changesLayout` | `list` | How the Changes section shows files: `list` or `folders` |
