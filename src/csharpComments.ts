@@ -1,7 +1,7 @@
 // Finds the comments of a C# member. The C# extension doesn't report them.
 import { InlineComment, MemberComments } from "./comments";
 import { readDoc } from "./csharpDoc";
-import { readTokens } from "./csharpTokens";
+import { plainCode, readTokens, REGION_MARK } from "./csharpTokens";
 import { CONTAINER_KINDS, MapSymbol, Position } from "./mapModel";
 import { lineStarts, PositionReader } from "./positionReader";
 
@@ -15,7 +15,7 @@ interface Comment {
 
 interface Source {
   text: string;
-  /** The text with comments as spaces and strings as letters, so brackets and semicolons in them don't count. */
+  /** The text as `plainCode`. */
   code: string;
   comments: Comment[];
   starts: number[];
@@ -28,8 +28,6 @@ interface Found {
 }
 
 const DOC = /^(?:\/\/\/(?!\/)|\/\*\*(?![*\/]))/;
-const REGION_LINE = /^\s*#\s*(?:end)?region\b/;
-const REGION_MARK = "\0";
 
 export function readCSharpComments(text: string, symbol: MapSymbol): MemberComments {
   const source = readSource(text);
@@ -51,22 +49,13 @@ export function readCSharpComments(text: string, symbol: MapSymbol): MemberComme
 function readSource(text: string): Source {
   const positions = new PositionReader(text);
   const comments: Comment[] = [];
-  let code = "";
-  let end = 0;
   for (const match of readTokens(text)) {
     const token = match[0];
-    code += text.slice(end, match.index);
-    end = match.index + token.length;
     if (token.startsWith("//") || token.startsWith("/*")) {
-      comments.push({ start: match.index, end: end, position: positions.at(match.index), text: token, isDoc: DOC.test(token) });
-      code += token.replace(/[^\r\n]/g, " ");
-    } else if (REGION_LINE.test(token)) {
-      code += REGION_MARK + " ".repeat(token.length - 1);
-    } else {
-      code += token.replace(/[^\r\n]/g, /^\s*#/.test(token) ? " " : "x");
+      comments.push({ start: match.index, end: match.index + token.length, position: positions.at(match.index), text: token, isDoc: DOC.test(token) });
     }
   }
-  return { text: text, code: code + text.slice(end), comments: comments, starts: lineStarts(text) };
+  return { text: text, code: plainCode(text), comments: comments, starts: lineStarts(text) };
 }
 
 function find(source: Source, symbol: MapSymbol): Found {

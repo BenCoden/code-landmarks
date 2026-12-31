@@ -82,6 +82,11 @@ export function reviewedDecoration(): vscode.TextEditorDecorationType {
   });
 }
 
+/** Makes code less prominent. */
+export function dimmedDecoration(): vscode.TextEditorDecorationType {
+  return vscode.window.createTextEditorDecorationType({ opacity: "0.55", rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed });
+}
+
 function svgUri(shapes: string): vscode.Uri {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">${shapes}</svg>`;
   return vscode.Uri.parse("data:image/svg+xml;utf8," + encodeURIComponent(svg));

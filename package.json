@@ -2,7 +2,7 @@
   "name": "code-notes-map",
   "displayName": "Code Notes & Map",
   "description": "Sticky notes for your code, a map of the classes and methods in the open file, colors and highlights, and a list of Git changes to review.",
-  "version": "0.18.1",
+  "version": "0.19.0",
   "publisher": "bencoden",
   "license": "MIT",
   "preview": true,
@@ -664,6 +664,11 @@
           "type": "boolean",
           "default": true,
           "description": "Show the // and /* */ comments of a member when you hover over it in the map. C# only."
+        },
+        "codeNotesMap.dimAttributes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Make attributes such as [HttpGet] less prominent in the editor, so the member below stands out. C# only. High contrast themes don't dim."
         },
         "codeNotesMap.followCursor": {
           "type": "boolean",
