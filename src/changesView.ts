@@ -1,5 +1,8 @@
 import * as vscode from "vscode";
 import { ChangedFile, ChangedFolder, changedFiles, describeChange, folderBelow, folderOf, groupByFolder, groupByName, hasGroupName, listByName, nameOf, ReportedChange, SameName, strikeThrough, UNTRACKED, whatChanged } from "./changeModel";
+import { pickBranch, pickRepository } from "./branchPicker";
+import { BranchStore } from "./branchStore";
+import { Base, describeBase, findBase } from "./compareBase";
 import { findEditor } from "./documents";
 import { FileDiffs, ShownDiff } from "./fileDiffs";
 import { BaseVersions, contentOf, NO_FILE } from "./fingerprint";
@@ -12,16 +15,6 @@ const UPDATE_DELAY = 300;
 /** How many files are read at the same time. */
 const BATCH = 8;
 const EMPTY_SCHEME = "code-notes-map-empty";
-const USUAL_MAIN_BRANCHES = ["origin/main", "origin/master", "main", "master"];
-
-type CompareWith = "lastCommit" | "mainBranch";
-
-/** What the files of a repository are compared with. */
-interface Base {
-  /** Undefined before the first commit. */
-  commit: string | undefined;
-  label: string;
-}
 
 interface RepositoryRow {
   repository: GitRepository;
@@ -81,6 +74,8 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   private timer: NodeJS.Timeout | undefined;
   private request = 0;
   private missingBase = false;
+  /** Chosen branches that can't be used. */
+  private problems: string[] = [];
   private onlyUnreviewed = false;
   private deletedFiles: DeletedFiles;
   private readonly bases = new BaseVersions();
@@ -94,7 +89,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   /** Keeps the marks in open editors right while this section is closed. */
   hasMarkedEditors = false;
 
-  constructor(private readonly reviews: ReviewStore) {
+  constructor(private readonly reviews: ReviewStore, private readonly branches: BranchStore) {
     this.deletedFiles = reviews.deletedFiles();
     this.showFilterButton();
     this.view = vscode.window.createTreeView("codeNotesMap.changes", {
@@ -276,8 +271,10 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     if ("repository" in row) {
       const item = new vscode.TreeItem(nameOf(row.repository.rootUri.path), vscode.TreeItemCollapsibleState.Expanded);
       item.id = this.idOf(row);
-      item.description = "compared with " + row.base.label;
+      item.description = describeBase(row.base);
+      item.tooltip = item.label + "\n" + item.description;
       item.iconPath = new vscode.ThemeIcon("repo");
+      item.contextValue = "gitRepository";
       return item;
     }
     if ("files" in row) {
@@ -704,7 +701,7 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     const rows: RepositoryRow[] = [];
     let missingBase = false;
     for (const repository of this.git.repositories) {
-      const base = await findBase(repository);
+      const base = await findBase(repository, this.branches);
       if (!base) {
         missingBase = true;
         continue;
@@ -726,11 +723,12 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
     if (request !== this.request) {
       return;
     }
+    this.problems = rows.flatMap(problemsOf);
     this.rows = rows.length > 1 ? rows.filter(hasFiles) : rows;
     this.filesOnDisk.clear();
     // A file that is changed again after a commit starts closed.
     this.opened = new Set(this.rows.flatMap(filesOf).filter(this.isOpened, this).map(uriText));
-    this.view.description = this.rows.length === 1 ? "compared with " + this.rows[0].base.label : undefined;
+    this.view.description = this.rows.length === 1 ? describeBase(this.rows[0].base) : undefined;
     this.missingBase = missingBase;
     this.show();
   }
@@ -738,10 +736,11 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
   private show(): void {
     const files = this.rows.flatMap(filesOf);
     const hidden = this.rows.reduce(function add(sum, row) { return sum + row.hidden.length; }, 0);
-    this.view.message = files.length + hidden > 0
+    const message = files.length + hidden > 0
       ? progress(files.length - files.filter(isUnreviewed).length, files.length, hidden)
         + describeFilter(this.deletedFiles, files.map(function toFiltered(row) { return { isDeleted: isDeleted(row), reviewed: row.reviewed }; }), this.onlyUnreviewed)
       : this.emptyMessage(this.missingBase);
+    this.view.message = [...this.problems, message].join(" \u00B7 ");
     void vscode.commands.executeCommand("setContext", "codeNotesMap.hasHiddenFiles", this.hasHidden());
     this.showExpandButton();
     this.changed.fire();
@@ -764,8 +763,23 @@ export class ChangesView implements vscode.TreeDataProvider<Row>, vscode.TextDoc
       return "This folder is not a Git repository.";
     }
     return missingBase
-      ? "No main branch found to compare with. Enter its name in the setting codeNotesMap.mainBranch."
+      ? "No main branch found to compare with. Click Choose Branch to Compare With at the top."
       : "No changed files.";
+  }
+
+  /** Called with the row of a repository when there are several, or without one. */
+  async chooseBranch(row?: unknown): Promise<void> {
+    const known = this.git?.repositories ?? [];
+    if (known.length === 0) {
+      void vscode.window.showInformationMessage(this.emptyMessage(false));
+      return;
+    }
+    const clicked = this.rows.find(function matches(shown) { return shown === row; });
+    const repository = clicked?.repository ?? await pickRepository(known);
+    if (repository && await pickBranch(repository, this.branches)) {
+      await vscode.commands.executeCommand("codeNotesMap.compareWithMainBranch");
+      await this.refresh(true);
+    }
   }
 
   private async connect(): Promise<void> {
@@ -988,6 +1002,11 @@ function checkbox(files: { reviewed: boolean }[]): vscode.TreeItem["checkboxStat
   };
 }
 
+/** Such as "release is gone, so main is used". */
+function problemsOf({ base }: RepositoryRow): string[] {
+  return base.problems.length === 0 ? [] : [base.problems.join(", ") + ", so " + base.label + " is used"];
+}
+
 function filesOf(row: RepositoryRow): FileRow[] {
   return row.files;
 }
@@ -1006,40 +1025,4 @@ function isUntracked(change: GitChange): boolean {
 
 function toReported(change: GitChange): ReportedChange {
   return { path: (change.renameUri ?? change.uri).path, originalPath: change.originalUri.path, status: change.status };
-}
-
-async function findBase(repository: GitRepository): Promise<Base | undefined> {
-  const settings = vscode.workspace.getConfiguration("codeNotesMap", repository.rootUri);
-  const head = repository.state.HEAD;
-  if (settings.get<CompareWith>("compareWith", "lastCommit") === "lastCommit" || !head?.commit) {
-    return { commit: head?.commit, label: "last commit" };
-  }
-  const chosen = settings.get("mainBranch", "").trim();
-  const candidates = chosen ? [chosen] : [await branchBase(repository, head.name), ...USUAL_MAIN_BRANCHES];
-  for (const name of candidates) {
-    const commit = name && await mergeBase(repository, name);
-    if (commit) {
-      return { commit: commit, label: name };
-    }
-  }
-  return undefined;
-}
-
-/** The branch this one was started from, when Git knows it. */
-async function branchBase(repository: GitRepository, name: string | undefined): Promise<string | undefined> {
-  try {
-    const base = name ? await repository.getBranchBase(name) : undefined;
-    return base?.remote && base.name && !base.name.startsWith(base.remote + "/") ? base.remote + "/" + base.name : base?.name;
-  } catch {
-    return undefined;
-  }
-}
-
-async function mergeBase(repository: GitRepository, branch: string): Promise<string | undefined> {
-  try {
-    return await repository.getMergeBase("HEAD", branch);
-  } catch {
-    // The branch doesn't exist.
-    return undefined;
-  }
 }

@@ -134,6 +134,12 @@ Go from a comment to the code it is about.
 
 - Link from one place in the code to another ([#20](https://github.com/BenCoden/code-notes-map/issues/20))
 
+### 0.25: Choose the branch to compare with
+
+Compare your changes with any branch, once or every time.
+
+- Choose which branch the Changes section compares with ([#87](https://github.com/BenCoden/code-notes-map/issues/87))
+
 ## Next
 
 ### 1.0: Full release
